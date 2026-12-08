@@ -7,8 +7,10 @@ offline.
 
 from __future__ import annotations
 
+import http.client
 from collections.abc import Callable
 from typing import Literal
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
@@ -71,8 +73,12 @@ def profile_url(url: str) -> str:
 
 def _seguir_redirecionamentos(url: str) -> str:
     request = Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urlopen(request, timeout=15) as response:
-        return response.geturl()
+    try:
+        with urlopen(request, timeout=15) as response:
+            return response.geturl()
+    except HTTPError as exc:
+        # O redirecionamento já aconteceu; um 4xx na página final não invalida o destino.
+        return exc.url
 
 
 def resolve_link(value: str, opener: Callable[[str], str] | None = None) -> str:
@@ -83,7 +89,7 @@ def resolve_link(value: str, opener: Callable[[str], str] | None = None) -> str:
 
     try:
         final = (opener or _seguir_redirecionamentos)(link)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, http.client.HTTPException) as exc:
         raise ValueError(f"Não foi possível abrir o link curto {link}: {exc}") from exc
 
     resolved = normalize_link(final)

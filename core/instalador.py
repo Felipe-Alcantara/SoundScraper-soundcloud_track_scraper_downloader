@@ -137,5 +137,10 @@ def instalar(
         output_fn(f"⚠️  {pasta} não está no PATH. Acrescente esta linha ao ~/.bashrc ou ~/.zshrc:")
         output_fn(f"   {SHELL_PATH_HINT}")
 
-    output_fn(f"👉 Abra um terminal novo e digite: {COMMAND_NAME}")
+    if platform == "win32":
+        # Windows Terminal e VS Code passam o ambiente antigo para as abas novas.
+        output_fn("👉 Feche e abra de novo o terminal (no Windows Terminal ou no VS Code, feche o")
+        output_fn(f"   aplicativo inteiro, não só a aba) e digite: {COMMAND_NAME}")
+    else:
+        output_fn(f"👉 Abra um terminal novo e digite: {COMMAND_NAME}")
     return 0

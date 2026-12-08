@@ -225,3 +225,19 @@ def test_run_cli_download_compat(monkeypatch):
     monkeypatch.setattr(stdl, "main", lambda argv=None: recebidos.append(argv) or 0)
     assert run_cli.main(["download"]) == 0
     assert recebidos == [[]]
+
+
+def test_pasta_com_til_e_expandida(cli, monkeypatch, tmp_path):
+    casa = tmp_path / "casa"
+    monkeypatch.setenv("HOME", str(casa))
+    monkeypatch.setenv("USERPROFILE", str(casa))
+    assert stdl.main(["-p", "~/musica", "https://soundcloud.com/a/faixa"]) == 0
+    assert cli.chamadas[0][1] == casa / "musica"
+
+
+def test_pasta_invalida_retorna_1_sem_crash(cli, tmp_path, capsys):
+    arquivo = tmp_path / "sou_um_arquivo"
+    arquivo.write_text("x", encoding="utf-8")
+    assert stdl.main(["-p", str(arquivo), "https://soundcloud.com/a/faixa"]) == 1
+    assert "❌" in capsys.readouterr().out
+    assert cli.chamadas == []

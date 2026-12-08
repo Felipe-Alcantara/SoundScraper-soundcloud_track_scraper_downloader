@@ -101,3 +101,11 @@ def test_adicionar_ao_path_nao_duplica(monkeypatch, tmp_path):
     monkeypatch.setattr(instalador, "_gravar_path_do_usuario",
                         lambda *a: pytest.fail("não deveria gravar"))
     assert instalador.adicionar_ao_path_do_usuario(tmp_path) is False
+
+
+def test_windows_orienta_fechar_o_aplicativo_do_terminal(tmp_path):
+    saida = []
+    instalar(executable=str(_exe(tmp_path, "soundcloud-downloader.exe")), frozen=True,
+             platform="win32", env={"LOCALAPPDATA": str(tmp_path)}, home=tmp_path,
+             path_updater=lambda d: True, output_fn=saida.append)
+    assert any("Windows Terminal" in linha for linha in saida)

@@ -79,3 +79,25 @@ def test_resolve_link_falha_de_rede():
 
 def test_profile_url():
     assert profile_url("https://soundcloud.com/a/sets/x") == "https://soundcloud.com/a"
+
+
+def test_resolve_link_erro_de_protocolo_http():
+    import http.client
+
+    def opener(url):
+        raise http.client.BadStatusLine("lixo")
+
+    with pytest.raises(ValueError, match="link curto"):
+        resolve_link("https://on.soundcloud.com/X", opener=opener)
+
+
+def test_resolve_link_usa_destino_mesmo_com_erro_http_na_pagina_final(monkeypatch):
+    from urllib.error import HTTPError
+
+    import scraping.links as links
+
+    def urlopen(request, timeout=None):
+        raise HTTPError("https://soundcloud.com/a/b?si=1", 404, "Not Found", {}, None)
+
+    monkeypatch.setattr(links, "urlopen", urlopen)
+    assert resolve_link("https://on.soundcloud.com/X") == "https://soundcloud.com/a/b"

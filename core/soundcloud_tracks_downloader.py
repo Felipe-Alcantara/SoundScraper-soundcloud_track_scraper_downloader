@@ -193,7 +193,11 @@ def _baixar(
         return 1 if falhas else 0
 
     output_dir, audio_format = obter_destino()
-    output_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        output_fn(f"❌ Não foi possível usar a pasta {output_dir}: {exc}")
+        return 1
     ffmpeg_path = ensure_ffmpeg()
     if not ffmpeg_path:
         output_fn("⚠️  FFmpeg indisponível; o download pode falhar.")
@@ -230,7 +234,7 @@ def _destino_interativo(args: argparse.Namespace) -> tuple[Path, str]:
         print("📁  PASTA DE DESTINO")
         print("═" * 70)
         pasta = _selecionar_pasta() or DEFAULT_OUTPUT_DIR
-    return Path(pasta), args.formato or _solicitar_formato()
+    return Path(pasta).expanduser(), args.formato or _solicitar_formato()
 
 
 def _menu(args: argparse.Namespace) -> int:
@@ -293,7 +297,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not links:
         return _menu(args)
 
-    destino = (Path(args.pasta or DEFAULT_OUTPUT_DIR), args.formato or "mp3")
+    # cmd e PowerShell não expandem "~" sozinhos.
+    destino = (Path(args.pasta or DEFAULT_OUTPUT_DIR).expanduser(), args.formato or "mp3")
     return _baixar(links, lambda: destino, abrir_pasta=False)
 
 

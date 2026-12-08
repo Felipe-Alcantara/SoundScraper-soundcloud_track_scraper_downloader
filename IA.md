@@ -214,8 +214,9 @@ com `argparse` + menu + `montar_fila`. `run_cli.py` repassa argumentos e mantém
 No binário congelado os logs foram para a pasta de dados do usuário (senão `--instalar` criaria `logs/` dentro de
 `~/.local/bin`) e o logger ganhou modo silencioso.
 
-[2026-12-08] VALIDAÇÃO MEDIDA: `python tools/quality_gate.py` (ver commit de docs desta entrada); 249 testes
-Python offline. Download real: `python run_cli.py -p <tmp> https://on.soundcloud.com/UVdJAq4KBuzU92WpEk` resolveu
+[2026-12-08] VALIDAÇÃO MEDIDA: `python tools/quality_gate.py` (ver commit de docs desta entrada); 257 testes
+Python offline após a revisão final (logger silencioso do yt-dlp, `HTTPException`/4xx no link curto,
+`~` em `-p`, pasta inválida sem crash e aviso do Windows Terminal). Download real: `python run_cli.py -p <tmp> https://on.soundcloud.com/UVdJAq4KBuzU92WpEk` resolveu
 para `atlanticrecords/internet-tar-19` e gravou um MP3 de 8,3 MB com metadados, código 0. `echo "" | python
 run_cli.py` imprime o banner `SOUNDSCRAPER` e sai com 0 (mesma condição do smoke do CI).
 

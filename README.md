@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688.svg)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
 [![yt-dlp](https://img.shields.io/badge/yt--dlp-powered-red.svg)](https://github.com/yt-dlp/yt-dlp)
-[![Tests](https://img.shields.io/badge/Tests-249%20Python%20%2B%203%20frontend-brightgreen.svg)](#-testes-automatizados)
+[![Tests](https://img.shields.io/badge/Tests-257%20Python%20%2B%203%20frontend-brightgreen.svg)](#-testes-automatizados)
 [![Cross-platform](https://img.shields.io/badge/SO-Windows%20%7C%20Linux%20%7C%20macOS-informational.svg)](#-requisitos)
 
 **Ferramenta para arquivamento de coleções musicais do SoundCloud — com interface Web e CLI.**
@@ -211,7 +211,7 @@ SoundScraper/
 ├── tools/                         # 🏗️ Build do executável
 │   ├── build_exe.py · build_ci.py · quality_gate.py · soundcloud_tracks_downloader.spec · icon/
 │
-├── tests/                         # 🧪 Suíte Python (249 testes offline)
+├── tests/                         # 🧪 Suíte Python (257 testes offline)
 ├── start_app.py                   # ▶️ Menu + launcher compatível com automação
 ├── run_cli.py                     # ⌨️ Entry point do modo CLI (coleta + download no terminal)
 ├── run_web.py                     # launcher simples do backend
@@ -252,7 +252,7 @@ O backend (porta 8000) expõe:
 
 ## 🧪 Testes automatizados
 
-Suíte com **249 testes Python** e **3 testes Node**. Os testes Python e de comportamento
+Suíte com **257 testes Python** e **3 testes Node**. Os testes Python e de comportamento
 do frontend são offline (sem rede ou acesso real ao SoundCloud — usam mocking e fixtures
 sanitizadas); o gate também audita as dependências separadamente.
 
@@ -273,10 +273,10 @@ npm run build --prefix frontend
 | `test_downloader.py` | formato, correção de nomes, FFmpeg portável, .spec e builds | 39 |
 | `test_scraping_pipeline.py` | parsers offline, registry, pipeline (fallback/fail-safe) | 29 |
 | `test_start_app.py` | venv, configuração preservada, menu e flags legados | 6 |
-| `test_cli_app.py` | argumentos, fila de links, menu, código de saída, `run_cli.py` | 26 |
-| `test_links.py` | link curto, normalização e classificação faixa/álbum/perfil | 22 |
-| `test_instalador.py` | `--instalar`: cópia, PATH do usuário, já instalado | 9 |
-| `test_runner.py` | laço de download, saída limpa, progresso | 4 |
+| `test_cli_app.py` | argumentos, fila de links, menu, código de saída, `run_cli.py` | 28 |
+| `test_links.py` | link curto, normalização e classificação faixa/álbum/perfil | 24 |
+| `test_instalador.py` | `--instalar`: cópia, PATH do usuário, já instalado | 10 |
+| `test_runner.py` | laço de download, saída limpa, progresso | 7 |
 | `test_backend_validation.py` | contratos FastAPI, URLs e limites de entrada | 5 |
 | `frontend/tests/validation.test.js` | validação de URL e domínio | 3 |
 
