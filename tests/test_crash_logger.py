@@ -47,14 +47,35 @@ class TestGetLogsFolder:
                 result = cl._get_logs_folder()
                 assert os.path.isdir(result)
 
-    def test_frozen_mode_uses_exe_directory(self, mock_frozen, temp_dir):
-        """No modo EXE, deve usar diretório ao lado do executável."""
+    def test_frozen_mode_uses_user_data_dir(self, mock_frozen, temp_dir, monkeypatch):
+        """No modo EXE, os logs vão para a pasta de dados do usuário, não para a do binário."""
         mock_frozen(temp_dir)
-        # Em frozen mode, usa os.path.dirname(sys.executable)
+        destino = os.path.join(temp_dir, 'dados', 'logs')
+        monkeypatch.setattr(cl, '_user_logs_dir', lambda: destino)
         with patch.object(sys, 'executable', os.path.join(temp_dir, 'app.exe')):
-            result = cl._get_logs_folder()
-            assert result == os.path.join(temp_dir, 'logs')
-            assert os.path.isdir(result)
+            assert cl._get_logs_folder() == destino
+            assert os.path.isdir(destino)
+            assert not os.path.exists(os.path.join(temp_dir, 'logs'))
+
+
+class TestUserLogsDir:
+    """Pasta de logs do binário instalado, por sistema operacional."""
+
+    def test_windows(self):
+        esperado = os.path.join(r'C:\L', 'SoundScraper', 'logs')
+        assert cl._user_logs_dir('win32', {'LOCALAPPDATA': r'C:\L'}, r'C:\H') == esperado
+
+    def test_macos(self):
+        esperado = os.path.join('/h', 'Library', 'Logs', 'SoundScraper')
+        assert cl._user_logs_dir('darwin', {}, '/h') == esperado
+
+    def test_linux_xdg(self):
+        esperado = os.path.join('/s', 'soundscraper', 'logs')
+        assert cl._user_logs_dir('linux', {'XDG_STATE_HOME': '/s'}, '/h') == esperado
+
+    def test_linux_padrao(self):
+        esperado = os.path.join('/h', '.local', 'state', 'soundscraper', 'logs')
+        assert cl._user_logs_dir('linux', {}, '/h') == esperado
 
 
 class TestConsoleEncoding:
@@ -375,6 +396,18 @@ class TestInicializarLogger:
 
         # Restaura
         sys.excepthook = original_hook
+
+    def test_silent_mode_prints_nothing(self, temp_dir, capsys):
+        """Com verbose=False, o CLI começa sem a seção 'SISTEMA DE LOG'."""
+        original_stdout, original_stderr, original_hook = sys.stdout, sys.stderr, sys.excepthook
+        with patch.object(cl, '_get_logs_folder', return_value=temp_dir):
+            cl.inicializar_logger(verbose=False)
+        if isinstance(sys.stdout, cl.SessionLogger):
+            sys.stdout.close()
+        if isinstance(sys.stderr, cl.SessionLogger):
+            sys.stderr.close()
+        sys.stdout, sys.stderr, sys.excepthook = original_stdout, original_stderr, original_hook
+        assert capsys.readouterr().out == ''
 
     def test_returns_session_log_path(self, temp_dir):
         """Deve retornar o caminho do log de sessão."""

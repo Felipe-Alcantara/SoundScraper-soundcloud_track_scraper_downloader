@@ -38,25 +38,34 @@ def _configure_console_encoding() -> None:
                 # Some redirected or closed streams cannot be reconfigured.
                 pass
 
+def _user_logs_dir(platform_name=None, env=None, home=None):
+    """Pasta de logs do executável na área de dados do usuário, por SO."""
+    platform_name = platform_name or sys.platform
+    env = os.environ if env is None else env
+    home = home or os.path.expanduser('~')
+    if platform_name == 'win32':
+        base = env.get('LOCALAPPDATA') or os.path.join(home, 'AppData', 'Local')
+        return os.path.join(base, 'SoundScraper', 'logs')
+    if platform_name == 'darwin':
+        return os.path.join(home, 'Library', 'Logs', 'SoundScraper')
+    base = env.get('XDG_STATE_HOME') or os.path.join(home, '.local', 'state')
+    return os.path.join(base, 'soundscraper', 'logs')
+
+
 def _get_logs_folder():
     """
     Retorna o caminho da pasta de logs.
-    Se estiver rodando como EXE, usa a pasta ao lado do executável.
-    Se estiver rodando como script, usa a pasta do projeto.
+    No EXE, usa a pasta de dados do usuário: o binário pode estar instalado
+    numa pasta do PATH (ex.: ~/.local/bin), que não deve receber logs.
+    Rodando como script, usa a pasta 'logs' na raiz do projeto.
     """
     if getattr(sys, 'frozen', False):
-        # No EXE: pasta 'logs' ao lado do executável
-        base_dir = os.path.dirname(sys.executable)
+        logs_folder = _user_logs_dir()
     else:
-        # No script: pasta 'logs' na raiz do projeto
         script_dir = os.path.dirname(os.path.abspath(__file__))
-        base_dir = os.path.dirname(script_dir)
+        logs_folder = os.path.join(os.path.dirname(script_dir), 'logs')
 
-    logs_folder = os.path.join(base_dir, 'logs')
-
-    if not os.path.exists(logs_folder):
-        os.makedirs(logs_folder)
-
+    os.makedirs(logs_folder, exist_ok=True)
     return logs_folder
 
 
@@ -339,7 +348,7 @@ def _cleanup_old_logs(max_logs=20):
 #  SEÇÃO 4: Função principal de inicialização
 # ══════════════════════════════════════════════════════════════════════
 
-def inicializar_logger():
+def inicializar_logger(verbose=True):
     """
     Inicializa todo o sistema de logging do SoundScraper.
     Deve ser chamada NO INÍCIO do programa principal.
@@ -349,34 +358,35 @@ def inicializar_logger():
       2. Inicia o log de sessão (duplica console para arquivo)
       3. Limpa logs antigos para não acumular
 
+    Com verbose=False faz o mesmo trabalho sem imprimir nada (saída limpa do CLI).
     Retorna o caminho do arquivo de log da sessão.
     """
     _configure_console_encoding()
-    print("")
-    print("─" * 70)
-    print("📝  SISTEMA DE LOG")
-    print("─" * 70)
-    print("")
+    say = print if verbose else (lambda *_args: None)
+    say("")
+    say("─" * 70)
+    say("📝  SISTEMA DE LOG")
+    say("─" * 70)
+    say("")
 
     # 1. Handler de crashes
     sys.excepthook = _crash_handler
-    print("✅ Handler de crashes ativado")
+    say("✅ Handler de crashes ativado")
 
     # 2. Log de sessão
     session_log = _start_session_log()
     if session_log:
-        print(f"✅ Log de sessão iniciado: {session_log}")
+        say(f"✅ Log de sessão iniciado: {session_log}")
     else:
-        print("⚠️  Não foi possível iniciar o log de sessão")
+        say("⚠️  Não foi possível iniciar o log de sessão")
 
     # 3. Limpeza de logs antigos
     _cleanup_old_logs()
-    print("✅ Limpeza de logs antigos concluída")
+    say("✅ Limpeza de logs antigos concluída")
 
-    logs_folder = _get_logs_folder()
-    print(f"📂 Pasta de logs: {logs_folder}")
-    print("")
-    print("─" * 70)
-    print("")
+    say(f"📂 Pasta de logs: {_get_logs_folder()}")
+    say("")
+    say("─" * 70)
+    say("")
 
     return session_log
