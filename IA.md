@@ -239,6 +239,13 @@ em "ffprobe and ffmpeg not found" mesmo com FFmpeg no PATH (medido com `--instal
 Correção: `binarios_do_ffmpeg()` no `build_ci.py` (também usada pelo `.spec`) leva ffmpeg + ffprobe da mesma pasta,
 recusa `chocolatey\bin` e aceita `FFMPEG_BIN_DIR`, que o workflow do Windows aponta para `lib\ffmpeg`. 262 testes.
 
+[2026-12-08] DEPLOY: Releases v2.6.0 (`1058049`) e v2.6.1 (`7a6440e`, a correção do FFmpeg), ambas com CI verde;
+a v2.6.1 é a Latest e o executável do Windows passou de 31 MB para 112 MB (ffmpeg + ffprobe reais). `--instalar`
+validado de verdade no Windows com o binário da v2.6.1: PATH do usuário `REG_EXPAND_SZ` preservado, 21 entradas
+antigas na mesma ordem + a nova no fim, `%VAR%` intactas, 1315 → 1375 caracteres; num terminal novo `soundscraper`
+resolve pelo PATH, o segundo `--instalar` diz "já está instalado" e o link curto gera o MP3 (8,3 MB, código 0).
+Seguem sem validação real: `--instalar` no Linux/macOS e o FFmpeg embutido do binário Linux fora do CI.
+
 ---
 
 > **Origem do template**: Felixo System Design — https://github.com/Felipe-Alcantara/Felixo-System-Design
