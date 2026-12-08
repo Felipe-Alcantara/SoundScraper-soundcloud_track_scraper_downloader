@@ -190,6 +190,47 @@ em navegador, Windows local ou macOS. O CI cobre Linux/Windows; macOS permanece 
 emite aviso de suporte encerrado para a série ESLint 9.39.5 porque o plugin JSX usado declara compatibilidade até
 ESLint 9; acompanhar atualização do plugin antes de migrar para ESLint 10.
 
+
+## 🖥️ CLI DA RELEASE — 2026-12-08
+
+[2026-12-08] CONTEXTO: o mantenedor usa no dia a dia o **executável da Release** e pediu: abrir o programa
+com um comando em qualquer terminal, baixar a partir de um link isolado (inclusive o link curto
+`https://on.soundcloud.com/...`) e um CLI melhor (argumentos, menu, saída limpa, lote por arquivo). Medido
+antes: link de faixa virava o perfil do artista (`scraping/cli.py` cortava no 1º segmento), `on.soundcloud.com`
+era recusado nas três validações e o yt-dlp não tem extractor para ele (o link responde `302` para
+`soundcloud.com/<artista>/<faixa>?utm_...&si=...`). Design: `docs/superpowers/specs/2026-12-08-cli-release-design.md`;
+plano: `docs/superpowers/plans/2026-12-08-cli-release.md`.
+
+[2026-12-08] DECISÃO (mantenedor): instalação pela abordagem **A** — o próprio binário roda `--instalar` e se copia
+como `soundscraper` para `%LOCALAPPDATA%\Programs\SoundScraper` (pasta acrescentada ao PATH do usuário no
+registro, preservando o tipo do valor) ou `~/.local/bin` (só orienta a linha do PATH; não edita o shell). Script
+`curl | sh`/`irm | iex` (B) e `--atualizar` (C) ficaram para depois. Álbum/playlist e perfil **sempre perguntam**
+antes de baixar; faixa baixa direto.
+
+[2026-12-08] ARQUITETURA: `scraping/links.py` (normaliza, resolve link curto com opener injetável e classifica
+faixa/set/perfil), `downloading/runner.py` (laço do CLI com yt-dlp `quiet` + linha de progresso; as opções
+compartilhadas com o backend não mudaram), `instalador.py` e `soundcloud_tracks_downloader.py` como entry point
+com `argparse` + menu + `montar_fila`. `run_cli.py` repassa argumentos e mantém `scrape`/`all`/`download`.
+No binário congelado os logs foram para a pasta de dados do usuário (senão `--instalar` criaria `logs/` dentro de
+`~/.local/bin`) e o logger ganhou modo silencioso.
+
+[2026-12-08] VALIDAÇÃO MEDIDA: `python tools/quality_gate.py` (ver commit de docs desta entrada); 249 testes
+Python offline. Download real: `python run_cli.py -p <tmp> https://on.soundcloud.com/UVdJAq4KBuzU92WpEk` resolveu
+para `atlanticrecords/internet-tar-19` e gravou um MP3 de 8,3 MB com metadados, código 0. `echo "" | python
+run_cli.py` imprime o banner `SOUNDSCRAPER` e sai com 0 (mesma condição do smoke do CI).
+
+[2026-12-08] LIMITAÇÕES/PENDÊNCIAS: `--instalar` não foi executado de verdade no Windows (mexeria no PATH real do
+usuário) nem no macOS; a escrita no registro é coberta só pela regra (`path_com_diretorio`), não pelo `winreg`
+real. Link curto ainda não é aceito na interface Web. O `pipeline.collect` devolve sets em ordem alfabética.
+Publicar em produção exige uma tag `vX.Y.Z`.
+
+[2026-12-08] CI VERMELHO PRÉ-EXISTENTE: o último run do `main` (`6768646`, 2026-09-02) falhou em "Testes frontend" só
+no Windows — logs expirados (HTTP 410). Causa inferida: `node --test tests/*.test.js` roda pelo `cmd.exe`, que não
+expande glob, e o Node 20 do CI só passou a expandir padrões no `--test` a partir do Node 21 (local, Node 25, passa).
+Correção: `node-version: "22"` no workflow. Além disso, `npm audit` passou a acusar 5 alertas novos (vite ≤ 6.4.3,
+cross-spawn, brace-expansion, source-map-js, postcss-selector-parser); `npm audit fix --package-lock-only` resolveu
+dentro das faixas do `package.json` (vite 6.4.6), mesmo método de 2026-09-02. Sem as duas, nenhuma tag gera Release.
+
 ---
 
 > **Origem do template**: Felixo System Design — https://github.com/Felipe-Alcantara/Felixo-System-Design

@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688.svg)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
 [![yt-dlp](https://img.shields.io/badge/yt--dlp-powered-red.svg)](https://github.com/yt-dlp/yt-dlp)
-[![Tests](https://img.shields.io/badge/Tests-181%20Python%20%2B%203%20frontend-brightgreen.svg)](#-testes-automatizados)
+[![Tests](https://img.shields.io/badge/Tests-249%20Python%20%2B%203%20frontend-brightgreen.svg)](#-testes-automatizados)
 [![Cross-platform](https://img.shields.io/badge/SO-Windows%20%7C%20Linux%20%7C%20macOS-informational.svg)](#-requisitos)
 
 **Ferramenta para arquivamento de coleções musicais do SoundCloud — com interface Web e CLI.**
@@ -44,6 +44,31 @@ para Linux e Windows — sem precisar clonar o repositório nem instalar Python:
 
 - **Linux**: [`soundcloud-downloader-linux-x86_64`](https://github.com/Felipe-Alcantara/SoundScraper-soundcloud_track_scraper_downloader/releases/latest) — dê `chmod +x` e rode.
 - **Windows**: [`soundcloud-downloader-windows-x86_64.exe`](https://github.com/Felipe-Alcantara/SoundScraper-soundcloud_track_scraper_downloader/releases/latest) — baixe e rode.
+
+### Comando `soundscraper` em qualquer terminal
+
+Rode o executável uma vez com `--instalar` (ou escolha a opção **3** do menu):
+
+```bash
+./soundcloud-downloader-linux-x86_64 --instalar       # Linux/macOS → ~/.local/bin/soundscraper
+soundcloud-downloader-windows-x86_64.exe --instalar   # Windows → %LOCALAPPDATA%\Programs\SoundScraper
+```
+
+No Windows, a pasta entra no PATH do usuário automaticamente. No Linux/macOS, se `~/.local/bin`
+não estiver no PATH, o programa mostra a linha para colar no `~/.bashrc`/`~/.zshrc`. Abra um
+terminal novo e use:
+
+```bash
+soundscraper                                            # menu principal
+soundscraper https://on.soundcloud.com/UVdJAq4KBuzU92WpEk   # baixa uma faixa (link curto ou completo)
+soundscraper -f flac -p ~/Música <link> <link>          # formato e pasta
+soundscraper --arquivo links.txt                        # um link por linha; # comenta
+soundscraper --help
+```
+
+Para atualizar, baixe a Release nova e rode `--instalar` de novo. Os logs do executável ficam
+em `%LOCALAPPDATA%\SoundScraper\logs` (Windows), `~/Library/Logs/SoundScraper` (macOS) ou
+`~/.local/state/soundscraper/logs` (Linux).
 
 A Release **Latest** sempre aponta para a versão publicada mais recente. **FFmpeg** ainda é
 necessário no sistema para o download (ver [Requisitos](#-requisitos)); o executável cobre só
@@ -119,20 +144,32 @@ formato (FLAC/MP3) → acompanhe coleta e download em tempo real.
 
 ## ⌨️ Modo CLI
 
-Para quem prefere o terminal ou quer automatizar — **um único comando**, de qualquer pasta do projeto:
+O CLI é o mesmo do executável (`soundscraper`, acima). A partir do código-fonte, `run_cli.py`
+aceita os mesmos argumentos:
 
 ```bash
 pip install -r deps/requirements.txt   # alternativa manual (preferencialmente em um venv)
-python run_cli.py                      # fluxo completo: coleta + download (com loop "baixar mais?")
+python run_cli.py                      # menu: [1] link, [2] arquivo .txt, [3] instalar, [0] sair
+python run_cli.py <link> [-f flac] [-p pasta]   # baixa direto, sem perguntas
+python run_cli.py --arquivo links.txt  # baixa uma lista
 python run_cli.py scrape               # só coleta os links (gera o .txt) e encerra
 ```
 
-O fluxo completo (`python run_cli.py`):
-1. **Coleta** os links — cole a URL e escolha entre as **7 opções** (Todas, Populares, Faixas, Álbuns,
-   Playlists, Republicações, Curtidas). O TXT de links é gerado automaticamente.
-2. **Baixa** o áudio em seguida — seletor de pasta nativo (tkinter, com fallback para texto), escolha do
-   formato (FLAC/MP3), download com metadados e abertura automática da pasta. Ao final, pergunta se quer
-   baixar mais.
+O que cada link faz:
+
+| Link | Exemplo | Comportamento |
+|---|---|---|
+| Faixa | `soundcloud.com/artista/faixa` | baixa direto |
+| Link curto | `on.soundcloud.com/UVdJAq4KBuzU92WpEk` | segue o redirecionamento e trata o destino |
+| Álbum/playlist | `soundcloud.com/artista/sets/disco` | mostra quantas faixas tem e pergunta antes |
+| Perfil | `soundcloud.com/artista` (ou `/likes`, `/tracks`...) | abre as **7 opções** (Todas, Populares, Faixas, Álbuns, Playlists, Republicações, Curtidas) |
+
+Links sem `https://`, `m.soundcloud.com` e parâmetros de rastreamento (`?utm_source=...&si=...`)
+são aceitos e limpos. No modo direto o padrão é **MP3** em `./SoundCloud_Downloads`; no menu, o
+seletor de pasta nativo (tkinter, com fallback para texto) e a escolha FLAC/MP3 continuam, e a
+pasta é aberta ao final. Cada faixa ocupa uma linha (`[i/n]`, título ou motivo da falha). O código
+de saída é `0` quando tudo deu certo (pular um álbum/perfil não é falha), `1` quando algum link
+ou download falhou e `2` para argumento inválido.
 
 > `run_cli.py` resolve os imports sozinho, então **não é preciso `cd core`**. Funciona em Windows, Linux e
 > macOS. (Equivale a `python core/soundcloud_tracks_downloader.py`, mas roda de qualquer pasta.)
@@ -147,14 +184,15 @@ Separação clara de responsabilidades entre núcleo reutilizável, backend e fr
 SoundScraper/
 ├── core/                          # 🧠 Núcleo reutilizável (CLI + lógica de coleta/download)
 │   ├── soundcloud_track_scraper.py     # CLI de coleta de links
-│   ├── soundcloud_tracks_downloader.py # CLI de download (yt-dlp + FFmpeg)
+│   ├── soundcloud_tracks_downloader.py # CLI `soundscraper` (menu, argumentos, fila de links)
+│   ├── instalador.py                   # --instalar: comando `soundscraper` no PATH do usuário
 │   ├── browser_handler.py              # Fachada WebDriver + compatibilidade HTTP
 │   ├── crash_logger.py                 # crash log + log de sessão
 │   ├── platform_utils.py               # helpers cross-platform (FFmpeg, abrir pasta)
-│   ├── downloading/                    # opções/metadados compartilhados por CLI e Web
+│   ├── downloading/                    # opções/metadados (CLI e Web) + runner.py (laço do CLI)
 │   └── scraping/                       # 🔍 Pipeline de coleta (DTO + adapters + registry)
 │       ├── models.py · config.py · parsers.py · registry.py · base.py · pipeline.py
-│       ├── cli.py · legacy_http.py
+│       ├── cli.py · links.py · legacy_http.py
 │       └── adapters/  http_api.py (preferido) · selenium_browser.py (fallback)
 │
 ├── backend/                       # 🌐 API FastAPI + WebSocket
@@ -173,7 +211,7 @@ SoundScraper/
 ├── tools/                         # 🏗️ Build do executável
 │   ├── build_exe.py · build_ci.py · quality_gate.py · soundcloud_tracks_downloader.spec · icon/
 │
-├── tests/                         # 🧪 Suíte Python (181 testes offline)
+├── tests/                         # 🧪 Suíte Python (249 testes offline)
 ├── start_app.py                   # ▶️ Menu + launcher compatível com automação
 ├── run_cli.py                     # ⌨️ Entry point do modo CLI (coleta + download no terminal)
 ├── run_web.py                     # launcher simples do backend
@@ -214,7 +252,7 @@ O backend (porta 8000) expõe:
 
 ## 🧪 Testes automatizados
 
-Suíte com **181 testes Python** e **3 testes Node**. Os testes Python e de comportamento
+Suíte com **249 testes Python** e **3 testes Node**. Os testes Python e de comportamento
 do frontend são offline (sem rede ou acesso real ao SoundCloud — usam mocking e fixtures
 sanitizadas); o gate também audita as dependências separadamente.
 
@@ -231,10 +269,14 @@ npm run build --prefix frontend
 |---|---|---|
 | `test_browser_handler.py` | WebDriver, I/O HTTP, client_id, rotas da API | 41 |
 | `test_scraper.py` | validação de URL, opções, scroll/collect, save TXT | 31 |
-| `test_crash_logger.py` | crash handler, SessionLogger, limpeza de logs | 32 |
-| `test_downloader.py` | formato, correção de nomes, FFmpeg portável, .spec | 37 |
+| `test_crash_logger.py` | crash handler, SessionLogger, limpeza e pasta de logs | 37 |
+| `test_downloader.py` | formato, correção de nomes, FFmpeg portável, .spec e builds | 39 |
 | `test_scraping_pipeline.py` | parsers offline, registry, pipeline (fallback/fail-safe) | 29 |
 | `test_start_app.py` | venv, configuração preservada, menu e flags legados | 6 |
+| `test_cli_app.py` | argumentos, fila de links, menu, código de saída, `run_cli.py` | 26 |
+| `test_links.py` | link curto, normalização e classificação faixa/álbum/perfil | 22 |
+| `test_instalador.py` | `--instalar`: cópia, PATH do usuário, já instalado | 9 |
+| `test_runner.py` | laço de download, saída limpa, progresso | 4 |
 | `test_backend_validation.py` | contratos FastAPI, URLs e limites de entrada | 5 |
 | `frontend/tests/validation.test.js` | validação de URL e domínio | 3 |
 
@@ -314,7 +356,9 @@ npm audit --prefix frontend --audit-level=high
 2. **Porta 8000 ocupada** → `python start_app.py restart` libera a porta e sobe de novo.
 3. **`npm` não encontrado** → instale o Node.js para usar a interface web; o CLI/API funcionam sem ele.
 4. **Chrome não encontrado** → normal fora do Windows/sem Chrome: a coleta usa a API v2 automaticamente.
-5. **Crash inesperado** → veja a pasta `logs/` (crash logs com traceback, versão do Python e do SO).
+5. **Crash inesperado** → veja a pasta `logs/` do projeto (ou, no executável, a pasta de logs indicada
+   em [Comando `soundscraper`](#comando-soundscraper-em-qualquer-terminal)): crash logs com traceback,
+   versão do Python e do SO.
 
 ---
 
