@@ -76,3 +76,42 @@ def test_formatar_progresso():
     assert formatar_progresso(estimado) == "   ↓  25% de 4.0 MB"
     assert formatar_progresso({"status": "finished"}) is None
     assert formatar_progresso({"status": "downloading", "downloaded_bytes": 10}) is None
+
+
+def test_baixar_urls_silencia_erros_do_ytdlp(tmp_path, capsys):
+    FakeYDL.instancias.clear()
+    baixar_urls(["https://soundcloud.com/a/ok"], tmp_path, "mp3", None,
+                output_fn=lambda _: None, mostrar_progresso=False, ydl_factory=FakeYDL)
+    logger = FakeYDL.instancias[0].options["logger"]
+    logger.debug("d")
+    logger.warning("w")
+    logger.error("ERROR: e")
+    saida = capsys.readouterr()
+    assert saida.out == "" and saida.err == ""
+
+
+def test_motivo_remove_cores_e_prefixo(tmp_path):
+    class ErroColorido(FakeYDL):
+        def extract_info(self, url, download=True):
+            raise RuntimeError("\x1b[0;31mERROR:\x1b[0m [soundcloud] 1: falhou")
+
+    saida = []
+    baixar_urls(["https://soundcloud.com/a/x"], tmp_path, "mp3", None,
+                output_fn=saida.append, mostrar_progresso=False, ydl_factory=ErroColorido)
+    falha = next(linha for linha in saida if "❌" in linha)
+    assert falha == "   ❌ [soundcloud] 1: falhou"
+
+
+def test_progresso_e_limpo_antes_do_erro(tmp_path, capsys):
+    class FalhaNoMeio(FakeYDL):
+        def extract_info(self, url, download=True):
+            for hook in self.options.get("progress_hooks", []):
+                hook({"status": "downloading", "downloaded_bytes": 1, "total_bytes": 2})
+            raise RuntimeError("ERROR: caiu")
+
+    baixar_urls(["https://soundcloud.com/a/x"], tmp_path, "mp3", None,
+                mostrar_progresso=True, ydl_factory=FalhaNoMeio)
+    out = capsys.readouterr().out
+    progresso = out.index("50%")
+    limpeza = out.index("\r" + " " * 40 + "\r", progresso)
+    assert limpeza < out.index("❌")

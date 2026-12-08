@@ -6,6 +6,7 @@ o backend); aqui só se silencia o log cru do yt-dlp para o terminal.
 
 from __future__ import annotations
 
+import re
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -13,6 +14,29 @@ from typing import Any
 
 from .metadata import AddCustomMetadataPP
 from .options import build_ydl_options, rename_downloaded_files
+
+
+LIMPA_LINHA = "\r" + " " * 40 + "\r"
+_CORES_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+class _SemLog:
+    """Logger do yt-dlp que descarta tudo: o CLI relata cada faixa por conta própria.
+
+    Só ``quiet`` não basta: o yt-dlp ainda escreve os erros no stderr.
+    """
+
+    def debug(self, msg: str) -> None:
+        pass
+
+    def info(self, msg: str) -> None:
+        pass
+
+    def warning(self, msg: str) -> None:
+        pass
+
+    def error(self, msg: str) -> None:
+        pass
 
 
 def formatar_progresso(evento: dict[str, Any]) -> str | None:
@@ -27,7 +51,8 @@ def formatar_progresso(evento: dict[str, Any]) -> str | None:
 
 
 def _motivo(exc: Exception) -> str:
-    primeira_linha = (str(exc).strip().splitlines() or [type(exc).__name__])[0]
+    texto = _CORES_ANSI.sub("", str(exc)).strip()
+    primeira_linha = (texto.splitlines() or [type(exc).__name__])[0]
     return primeira_linha.removeprefix("ERROR: ")
 
 
@@ -37,7 +62,7 @@ def _hook_de_progresso() -> Callable[[dict[str, Any]], None]:
         if linha:
             print(f"\r{linha}", end="", flush=True)
         elif evento.get("status") == "finished":
-            print("\r" + " " * 40 + "\r", end="", flush=True)
+            print(LIMPA_LINHA, end="", flush=True)
 
     return hook
 
@@ -61,7 +86,7 @@ def baixar_urls(
         mostrar_progresso = sys.stdout.isatty()
 
     options = build_ydl_options(output_dir, audio_format, ffmpeg_path)
-    options.update(quiet=True, no_warnings=True, noprogress=True)
+    options.update(quiet=True, no_warnings=True, noprogress=True, logger=_SemLog())
     if mostrar_progresso:
         options["progress_hooks"] = [_hook_de_progresso()]
 
@@ -74,6 +99,8 @@ def baixar_urls(
                 ydl.add_post_processor(AddCustomMetadataPP(), when="pre_process")
                 info = ydl.extract_info(url, download=True) or {}
         except Exception as exc:
+            if mostrar_progresso:
+                print(LIMPA_LINHA, end="", flush=True)
             output_fn(f"   ❌ {_motivo(exc)}")
             falhas += 1
             continue
