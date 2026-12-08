@@ -140,6 +140,7 @@ def main() -> None:
         "--hidden-import", "downloading",
         "--hidden-import", "downloading.options",
         "--hidden-import", "downloading.metadata",
+        "--hidden-import", "downloading.runner",
         "--hidden-import", "scraping.cli",
         "--hidden-import", "scraping.legacy_http",
         "--collect-submodules", "downloading",

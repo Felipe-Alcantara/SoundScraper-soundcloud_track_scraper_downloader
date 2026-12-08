@@ -66,6 +66,7 @@ hiddenimports = [
     "downloading",
     "downloading.options",
     "downloading.metadata",
+    "downloading.runner",
     "selenium",
     "selenium.webdriver.common.selenium_manager",
     "yt_dlp",
