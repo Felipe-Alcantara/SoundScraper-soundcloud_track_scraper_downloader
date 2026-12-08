@@ -62,6 +62,7 @@ hiddenimports = [
     "browser_handler",
     "crash_logger",
     "platform_utils",
+    "instalador",
     "downloading",
     "downloading.options",
     "downloading.metadata",

@@ -186,6 +186,7 @@ def main():
         '--hidden-import', 'browser_handler',
         '--hidden-import', 'crash_logger',
         '--hidden-import', 'platform_utils',
+        '--hidden-import', 'instalador',
         '--collect-submodules', 'scraping',
         '--hidden-import', 'selenium',
         '--hidden-import', 'selenium.webdriver.common.selenium_manager',

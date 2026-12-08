@@ -13,6 +13,8 @@ Testa:
 
 import os
 
+import pytest
+
 from downloading.metadata import enrich_metadata
 from downloading.options import build_ydl_options, rename_downloaded_files
 
@@ -292,9 +294,16 @@ class TestSpecFile:
         with open(spec_file, 'r', encoding='utf-8') as f:
             content = f.read()
 
-        required_modules = ['browser_handler', 'crash_logger', 'soundcloud_track_scraper']
+        required_modules = ['browser_handler', 'crash_logger', 'soundcloud_track_scraper', 'instalador']
         for module in required_modules:
             assert module in content, f"Módulo '{module}' não encontrado no .spec"
+
+    @pytest.mark.parametrize('script', ['build_ci.py', 'build_exe.py'])
+    def test_build_scripts_include_instalador(self, script):
+        """Os builds do executável precisam levar o módulo do --instalar."""
+        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(project_root, 'tools', script), encoding='utf-8') as f:
+            assert 'instalador' in f.read()
 
     def test_spec_includes_ffmpeg(self):
         """O .spec deve incluir FFmpeg nos datas."""
