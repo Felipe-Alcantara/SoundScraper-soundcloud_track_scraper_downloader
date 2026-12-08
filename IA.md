@@ -232,6 +232,13 @@ Correção: `node-version: "22"` no workflow. Além disso, `npm audit` passou a 
 cross-spawn, brace-expansion, source-map-js, postcss-selector-parser); `npm audit fix --package-lock-only` resolveu
 dentro das faixas do `package.json` (vite 6.4.6), mesmo método de 2026-09-02. Sem as duas, nenhuma tag gera Release.
 
+[2026-12-08] FFMPEG DO BINÁRIO DA RELEASE: o `tools/build_ci.py` empacotava só o `shutil.which("ffmpeg")`. No runner
+Windows isso é o shim do Chocolatey (392 KB, só redireciona para `lib\`) e o `ffprobe` não ia junto. No computador
+do usuário o shim aponta para um caminho inexistente e o `find_ffmpeg` prefere o embutido, então o download parava
+em "ffprobe and ffmpeg not found" mesmo com FFmpeg no PATH (medido com `--instalar` real da Release v2.6.0).
+Correção: `binarios_do_ffmpeg()` no `build_ci.py` (também usada pelo `.spec`) leva ffmpeg + ffprobe da mesma pasta,
+recusa `chocolatey\bin` e aceita `FFMPEG_BIN_DIR`, que o workflow do Windows aponta para `lib\ffmpeg`. 262 testes.
+
 ---
 
 > **Origem do template**: Felixo System Design — https://github.com/Felipe-Alcantara/Felixo-System-Design

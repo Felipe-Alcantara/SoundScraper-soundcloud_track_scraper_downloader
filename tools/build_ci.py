@@ -5,7 +5,7 @@ Diferente de build_exe.py (Windows local), este script é reproduzível em qualq
 runner GitHub Actions (ubuntu-latest, windows-latest) sem paths absolutos locais.
 
 Pré-requisitos esperados no ambiente de CI:
-  - FFmpeg instalado e disponível no PATH (apt / choco no workflow)
+  - FFmpeg (ffmpeg + ffprobe) no PATH ou em FFMPEG_BIN_DIR (apt / choco no workflow)
   - Dependências Python instaladas (deps/requirements-dev.txt)
   - PyInstaller instalado
 
@@ -49,6 +49,32 @@ def _localizar_selenium_manager() -> tuple[Path, str]:
     return sm_path, destino
 
 
+def binarios_do_ffmpeg(env=os.environ, which=shutil.which, windows: bool = os.name == "nt") -> list[str]:
+    """ffmpeg e ffprobe reais a empacotar; o yt-dlp procura os dois na mesma pasta.
+
+    ``FFMPEG_BIN_DIR`` aponta a pasta quando o PATH só tem atalhos (shims do
+    Chocolatey, que no computador do usuário apontam para um caminho inexistente).
+    """
+    pasta = env.get("FFMPEG_BIN_DIR")
+    if not pasta:
+        ffmpeg = which("ffmpeg")
+        if not ffmpeg:
+            raise RuntimeError("ffmpeg não encontrado no PATH (instale via apt/choco no CI)")
+        pasta = str(Path(ffmpeg).parent)
+    caminho = Path(pasta)
+    if caminho.name.lower() == "bin" and caminho.parent.name.lower() == "chocolatey":
+        raise RuntimeError(
+            f"{pasta} só tem os atalhos (shims) do Chocolatey; "
+            "defina FFMPEG_BIN_DIR com a pasta real do ffmpeg"
+        )
+    sufixo = ".exe" if windows else ""
+    binarios = [caminho / f"{nome}{sufixo}" for nome in ("ffmpeg", "ffprobe")]
+    faltando = [b.name for b in binarios if not b.is_file()]
+    if faltando:
+        raise RuntimeError(f"Faltam em {pasta}: {', '.join(faltando)}")
+    return [str(b) for b in binarios]
+
+
 def _par(src: Path | str, dst: str) -> str:
     """Formata um par src{sep}dst para --add-data / --add-binary."""
     return f"{src}{os.pathsep}{dst}"
@@ -75,11 +101,12 @@ def main() -> None:
     if not entry_point.exists():
         erros.append(f"Entry point não encontrado: {entry_point}")
 
-    ffmpeg_path = shutil.which("ffmpeg")
-    if not ffmpeg_path:
-        erros.append("ffmpeg não encontrado no PATH (instale via apt/choco no CI)")
-    else:
-        print(f"  FFmpeg: {ffmpeg_path}")
+    ffmpeg_binarios: list[str] = []
+    try:
+        ffmpeg_binarios = binarios_do_ffmpeg()
+        print(f"  FFmpeg: {', '.join(ffmpeg_binarios)}")
+    except RuntimeError as exc:
+        erros.append(str(exc))
 
     sm_path, sm_destino = _localizar_selenium_manager()
     print(f"  Selenium Manager: {sm_path}")
@@ -117,7 +144,7 @@ def main() -> None:
 
         # Binários externos
         "--add-binary", _par(sm_path, sm_destino),
-        "--add-binary", _par(ffmpeg_path, "ffmpeg/bin"),
+        *[arg for binario in ffmpeg_binarios for arg in ("--add-binary", _par(binario, "ffmpeg/bin"))],
 
         # Módulos do core
         "--add-data", _par(core_dir / "soundcloud_track_scraper.py", "."),

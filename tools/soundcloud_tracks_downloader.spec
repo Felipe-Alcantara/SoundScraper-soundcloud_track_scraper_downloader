@@ -2,7 +2,6 @@
 """Spec portátil para builds locais do executável SoundScraper."""
 
 import os
-import shutil
 import sys
 from pathlib import Path
 
@@ -53,9 +52,13 @@ manager = _selenium_manager()
 if manager:
     binaries.append(manager)
 
-ffmpeg = shutil.which("ffmpeg")
-if ffmpeg:
-    binaries.append((ffmpeg, "ffmpeg/bin"))
+sys.path.insert(0, SPECPATH)
+from build_ci import binarios_do_ffmpeg  # noqa: E402  (mesma escolha do build da Release)
+
+try:
+    binaries.extend((binario, "ffmpeg/bin") for binario in binarios_do_ffmpeg())
+except RuntimeError as exc:
+    print(f"AVISO: executável sem FFmpeg embutido — {exc}")
 
 hiddenimports = [
     "soundcloud_track_scraper",

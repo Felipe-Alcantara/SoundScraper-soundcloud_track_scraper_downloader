@@ -109,9 +109,15 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get install -y --no-install-recommends ffmpeg
 
+      # O ffmpeg.exe do PATH é um shim do Chocolatey (só redireciona para lib\);
+      # o build precisa empacotar os binários reais, ffmpeg e ffprobe.
       - name: Instalar FFmpeg (Windows)
         if: runner.os == 'Windows'
-        run: choco install ffmpeg --no-progress -y
+        run: |
+          choco install ffmpeg --no-progress -y
+          $real = Get-ChildItem "$env:ChocolateyInstall\lib\ffmpeg" -Recurse -Filter ffprobe.exe | Select-Object -First 1
+          if (-not $real) { throw "ffprobe.exe real não encontrado em $env:ChocolateyInstall\lib\ffmpeg" }
+          "FFMPEG_BIN_DIR=$($real.DirectoryName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Instalar dependências Python
         run: pip install -r deps/requirements-dev.txt
