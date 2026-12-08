@@ -6,11 +6,13 @@ Ponto de entrada do uso por terminal, de qualquer pasta do projeto (resolve o
 sys.path de core/, então não é preciso 'cd core').
 
 Uso:
-    python run_cli.py            # fluxo completo: coleta + download (com loop "baixar mais?")
-    python run_cli.py scrape     # só coleta os links (gera o .txt) e encerra
+    python run_cli.py                    # menu principal (o mesmo do executável)
+    python run_cli.py <link> [-f flac]   # baixa direto; aceita os mesmos argumentos do `soundscraper`
+    python run_cli.py --help             # todos os argumentos
+    python run_cli.py scrape             # só coleta os links (gera o .txt) e encerra
 
-O fluxo completo é o próprio programa de download (core/soundcloud_tracks_downloader.py),
-que já coleta e baixa em sequência. O subcomando 'scrape' roda apenas a coleta.
+Tudo, exceto 'scrape', é o CLI de core/soundcloud_tracks_downloader.py, o mesmo
+entry point do executável da Release.
 Cross-platform (Windows, Linux, macOS).
 """
 
@@ -24,24 +26,22 @@ if str(CORE) not in sys.path:
     sys.path.insert(0, str(CORE))
 
 
-def main() -> int:
-    command = sys.argv[1].lower() if len(sys.argv) > 1 else "all"
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
 
-    if command in ("all", "download"):
-        # main() do downloader já faz coleta + download + loop "baixar mais?".
-        from soundcloud_tracks_downloader import main as downloader_main
-        downloader_main()
-        return 0
-
-    if command == "scrape":
+    if args and args[0].lower() == "scrape":
         from soundcloud_track_scraper import soundcloud_track_scraper
         filename = soundcloud_track_scraper()
         print(f"\n📁 Links salvos em: {filename}")
-        print("➡️  Para baixar essas faixas: python run_cli.py")
+        print("➡️  Para baixar essas faixas: python run_cli.py --arquivo " + filename)
         return 0
 
-    print(f"Comando desconhecido: {command!r}. Use: (sem argumento) | download | scrape")
-    return 2
+    # 'all' e 'download' são os nomes antigos do fluxo completo.
+    if args and args[0].lower() in ("all", "download"):
+        args = args[1:]
+
+    import soundcloud_tracks_downloader
+    return soundcloud_tracks_downloader.main(args)
 
 
 if __name__ == "__main__":

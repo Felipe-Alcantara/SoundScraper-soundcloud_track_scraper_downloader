@@ -207,3 +207,21 @@ def test_arquivo_com_bytes_invalidos_retorna_1(cli, tmp_path):
     arquivo = tmp_path / "links.txt"
     arquivo.write_bytes(b"\xff\xfe\x00lixo")
     assert stdl.main(["--arquivo", str(arquivo)]) == 1
+
+
+def test_run_cli_repassa_link(monkeypatch):
+    import run_cli
+
+    recebidos = []
+    monkeypatch.setattr(stdl, "main", lambda argv=None: recebidos.append(argv) or 7)
+    assert run_cli.main(["https://soundcloud.com/a/b", "-f", "flac"]) == 7
+    assert recebidos == [["https://soundcloud.com/a/b", "-f", "flac"]]
+
+
+def test_run_cli_download_compat(monkeypatch):
+    import run_cli
+
+    recebidos = []
+    monkeypatch.setattr(stdl, "main", lambda argv=None: recebidos.append(argv) or 0)
+    assert run_cli.main(["download"]) == 0
+    assert recebidos == [[]]
