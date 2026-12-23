@@ -252,6 +252,13 @@ salvar em arquivo, raspar e usar o conteúdo como entrada de IA, e contam textos
 catálogo do Felixo AI Core mostra a recusa com o motivo (PR 165 de lá). O aviso do README passou a citar as cláusulas e
 o art. 46, II da Lei 9.610/1998. Reler os termos antes de reabrir a questão.
 
+[2026-12-23] FIX: O LAUNCHER ENCERRAVA QUALQUER PROGRAMA NA PORTA 8000. O `restart` (e o "Reiniciar?" do menu) dava
+`taskkill /F` / `kill -9` em quem estivesse na porta, e o `start` abria no navegador o serviço alheio. Agora só é
+encerrado o processo cuja linha de comando tem `backend.main:app` e a pasta deste checkout (`own_server_pids`; o
+`--app-dir` garante a pasta mesmo sem `.venv`). Porta de outro programa: aviso, saída 1 e nada encerrado. Um backend
+aberto por `run_web.py` não é reconhecido e precisa de Ctrl+C. O modo dev passa `VITE_API_ORIGIN` ao Vite, que antes
+chamava sempre a 8000. Testes sobem processos reais em porta livre; nunca usar a 8000 neles.
+
 ---
 
 > **Origem do template**: Felixo System Design — https://github.com/Felipe-Alcantara/Felixo-System-Design

@@ -19,6 +19,12 @@ def main():
     host = "127.0.0.1"
     port = 8000
 
+    from start_app import port_in_use, warn_port_taken
+
+    if port_in_use(host, port):
+        warn_port_taken(port)
+        return
+
     def open_browser():
         """Abre o navegador após um breve delay para o servidor subir."""
         time.sleep(1.5)

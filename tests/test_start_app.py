@@ -1,8 +1,15 @@
 """Testes do launcher da interface web."""
 
+import socket
+import subprocess
 import sys
+import time
+from contextlib import contextmanager
 from unittest.mock import patch
 
+import pytest
+
+import run_web
 import start_app
 
 
@@ -93,3 +100,84 @@ def test_main_keeps_legacy_automation_flags():
         assert start_app.main(["--no-install", "--no-browser"]) == 0
 
     run_production.assert_called_once_with(False)
+
+
+@contextmanager
+def _servidor_na_porta(*args):
+    """Sobe um processo de verdade numa porta livre (nunca a 8000) e aponta o launcher para ela."""
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    code = f"from http.server import *; HTTPServer(('127.0.0.1', {port}), BaseHTTPRequestHandler).serve_forever()"
+    process = subprocess.Popen([sys.executable, "-c", code, *args])
+    try:
+        for _ in range(100):
+            if start_app.port_in_use("127.0.0.1", port):
+                break
+            time.sleep(0.1)
+        with (
+            patch.object(start_app, "load_config"),
+            patch.object(start_app, "HOST", "127.0.0.1"),
+            patch.object(start_app, "PORT", port),
+            patch.object(start_app, "run_production", return_value=0) as run_production,
+            patch.object(start_app.webbrowser, "open") as browser,
+        ):
+            yield process, run_production, browser
+    finally:
+        process.kill()
+        process.wait()
+
+
+@pytest.mark.parametrize("command", ["start", "restart"])
+def test_port_of_another_program_is_never_killed(command, capsys):
+    # Outro projeto FastAPI com o mesmo módulo, numa pasta de nome parecido, também não é nosso.
+    with _servidor_na_porta("backend.main:app", f"{start_app.ROOT}-outro") as (process, run_production, browser):
+        code = start_app.main([command, "--no-install"])
+        time.sleep(0.5)
+        assert process.poll() is None
+        assert code == 1
+
+    run_production.assert_not_called()
+    browser.assert_not_called()
+    assert "outro programa" in capsys.readouterr().out
+
+
+def test_menu_does_not_offer_to_restart_another_program():
+    with _servidor_na_porta() as (process, run_production, _), patch.object(start_app, "_ask", return_value="1") as ask:
+        assert start_app._start_menu() == 1
+        assert process.poll() is None
+
+    ask.assert_called_once()
+    run_production.assert_not_called()
+
+
+def test_restart_stops_only_our_own_server():
+    with _servidor_na_porta("backend.main:app", "--app-dir", str(start_app.ROOT)) as (process, run_production, _):
+        assert start_app.main(["restart", "--no-install", "--no-browser"]) == 0
+        process.wait(timeout=5)
+
+    run_production.assert_called_once_with(False)
+
+
+def test_dev_frontend_calls_the_configured_port():
+    with (
+        patch.object(start_app, "PORT", 8100),
+        patch.object(start_app, "has_npm", return_value=True),
+        patch.object(start_app.subprocess, "Popen") as popen,
+    ):
+        assert start_app.run_dev(open_browser=False) == 0
+
+    assert popen.call_args.kwargs["env"]["VITE_API_ORIGIN"] == "http://127.0.0.1:8100"
+
+
+def test_run_web_does_not_open_another_program_in_the_browser(capsys):
+    with (
+        patch.object(start_app, "port_in_use", return_value=True),
+        patch.object(run_web.threading, "Thread") as thread,
+        patch("uvicorn.run") as serve,
+    ):
+        run_web.main()
+
+    thread.assert_not_called()
+    serve.assert_not_called()
+    assert "outro programa" in capsys.readouterr().out
