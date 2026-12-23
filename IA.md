@@ -246,6 +246,12 @@ antigas na mesma ordem + a nova no fim, `%VAR%` intactas, 1315 → 1375 caracter
 resolve pelo PATH, o segundo `--instalar` diz "já está instalado" e o link curto gera o MP3 (8,3 MB, código 0).
 Seguem sem validação real: `--instalar` no Linux/macOS e o FFmpeg embutido do binário Linux fora do CI.
 
+[2026-12-23] DECISÃO: NÃO HAVERÁ SERVIDOR MCP DO SOUNDSCRAPER, nem só para buscar e listar. Os termos da API do
+SoundCloud (https://developers.soundcloud.com/docs/api/terms-of-use, vigentes desde 30/03/2024, relidos hoje) proíbem
+salvar em arquivo, raspar e usar o conteúdo como entrada de IA, e contam textos e dados das faixas como conteúdo. O
+catálogo do Felixo AI Core mostra a recusa com o motivo (PR 165 de lá). O aviso do README passou a citar as cláusulas e
+o art. 46, II da Lei 9.610/1998. Reler os termos antes de reabrir a questão.
+
 ---
 
 > **Origem do template**: Felixo System Design — https://github.com/Felipe-Alcantara/Felixo-System-Design
