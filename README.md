@@ -32,8 +32,16 @@ A coleta de links usa um **pipeline com fallback**: tenta primeiro a **API v2 do
 (rápida, robusta e **sem navegador**) e, se necessário, recorre ao **navegador (Selenium)**. O download é
 feito pelo **yt-dlp** com **FFmpeg**.
 
-> ⚠️ **Uso responsável**: faça backup apenas de conteúdo que você possui/criou ou que tenha permissão/é de
-> domínio público. Respeite os direitos autorais e os Termos de Serviço do SoundCloud.
+> ⚠️ **Uso responsável**: baixe só o que é seu, o que você tem permissão para copiar ou o que está em domínio
+> público. O que as regras dizem (conferidas em 23/12/2026):
+>
+> - **[Termos da API do SoundCloud](https://developers.soundcloud.com/docs/api/terms-of-use)** (vigentes desde
+>   30/03/2024): proíbem salvar faixas em arquivo, mesmo quando o artista liberou o download ("Your app must not
+>   include file-save functionality"), raspar dados do site ("You must not employ scraping or similar techniques")
+>   e usar o conteúdo em IA ("as input to any artificial intelligence technology").
+> - **[Lei 9.610/1998, art. 46, II](https://www.planalto.gov.br/ccivil_03/leis/l9610.htm)**: sem autorização, dá
+>   para copiar só "pequenos trechos", em um só exemplar, para uso próprio e sem lucro. Uma faixa inteira não entra
+>   nessa exceção.
 
 ---
 
