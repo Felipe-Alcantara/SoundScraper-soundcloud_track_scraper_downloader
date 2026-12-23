@@ -362,7 +362,8 @@ npm audit --prefix frontend --audit-level=high
 ## ❗ Problemas comuns
 
 1. **FFmpeg não encontrado** → instale o FFmpeg do sistema (ver acima). O download depende dele.
-2. **Porta 8000 ocupada** → `python start_app.py restart` libera a porta e sobe de novo.
+2. **Porta 8000 ocupada** → se for o próprio SoundScraper, `python start_app.py restart` o encerra e sobe de
+   novo. Se for outro programa, ele não é encerrado: escolha outra porta em `python start_app.py` > `Configurar`.
 3. **`npm` não encontrado** → instale o Node.js para usar a interface web; o CLI/API funcionam sem ele.
 4. **Chrome não encontrado** → normal fora do Windows/sem Chrome: a coleta usa a API v2 automaticamente.
 5. **Crash inesperado** → veja a pasta `logs/` do projeto (ou, no executável, a pasta de logs indicada

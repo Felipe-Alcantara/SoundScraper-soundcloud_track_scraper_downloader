@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -66,9 +67,24 @@ def port_in_use(host: str, port: int) -> bool:
         return sock.connect_ex((host, port)) == 0
 
 
-def kill_port(port: int) -> None:
-    """Tenta liberar a porta, usando a ferramenta nativa de cada plataforma."""
-    log(f"Liberando a porta {port}...")
+def _command_line(pid: str) -> str:
+    """Retorna a linha de comando de um processo, ou vazio quando não dá para ler."""
+    if os.name == "nt":
+        # UTF-8 dos dois lados: a pasta do projeto pode ter acento.
+        script = (
+            "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+            f"(Get-CimInstance Win32_Process -Filter 'ProcessId={int(pid)}').CommandLine"
+        )
+        command = ["powershell", "-NoProfile", "-Command", script]
+    else:
+        command = ["ps", "-ww", "-o", "args=", "-p", pid]
+    return subprocess.run(
+        command, capture_output=True, encoding="utf-8", errors="replace", check=False
+    ).stdout
+
+
+def own_server_pids(port: int) -> set[str]:
+    """PIDs que escutam na porta e são o backend desta pasta; os de outros programas ficam de fora."""
     try:
         if os.name == "nt":
             output = subprocess.run(
@@ -77,19 +93,41 @@ def kill_port(port: int) -> None:
             pids = {
                 line.split()[-1]
                 for line in output.splitlines()
-                if f":{port}" in line and "LISTENING" in line
+                if "LISTENING" in line and line.split()[1].endswith(f":{port}")
             }
-            for pid in pids:
-                subprocess.run(["taskkill", "/F", "/PID", pid], capture_output=True, check=False)
-            return
-
-        output = subprocess.run(
-            ["lsof", "-ti", f"tcp:{port}"], capture_output=True, text=True, check=False
-        ).stdout
-        for pid in output.split():
-            subprocess.run(["kill", "-9", pid], capture_output=True, check=False)
+        else:
+            pids = set(
+                subprocess.run(
+                    ["lsof", "-ti", f"tcp:{port}", "-sTCP:LISTEN"],
+                    capture_output=True, text=True, check=False,
+                ).stdout.split()
+            )
+        # A pasta inteira, e não só o começo do nome de outra (``app`` e ``app2``).
+        root = re.compile(re.escape(str(ROOT)) + r"(?![\w.-])")
+        lines = {pid: _command_line(pid) for pid in pids}
     except FileNotFoundError:
-        log("Não consegui liberar a porta automaticamente; feche o processo manualmente.")
+        return set()
+    return {pid for pid, line in lines.items() if "backend.main:app" in line and root.search(line)}
+
+
+def stop_own_server(pids: set[str]) -> None:
+    """Encerra o backend desta pasta e espera a porta ficar livre."""
+    log(f"Encerrando o SoundScraper que está na porta {PORT}...")
+    for pid in pids:
+        command = ["taskkill", "/F", "/T", "/PID", pid] if os.name == "nt" else ["kill", pid]
+        subprocess.run(command, capture_output=True, check=False)
+    for _ in range(20):
+        if not port_in_use(HOST, PORT):
+            return
+        time.sleep(0.5)
+
+
+def warn_port_taken(port: int) -> None:
+    """Explica a porta ocupada por outro programa, que o SoundScraper nunca encerra."""
+    log(
+        f"A porta {port} está em uso por outro programa, que não foi encerrado. "
+        "Escolha outra porta em 'python start_app.py' > Configurar e tente de novo."
+    )
 
 
 def has_npm() -> bool:
@@ -258,6 +296,8 @@ def run_production(open_browser: bool) -> int:
         "-m",
         "uvicorn",
         "backend.main:app",
+        "--app-dir",
+        str(ROOT),
         "--host",
         HOST,
         "--port",
@@ -280,6 +320,8 @@ def run_dev(open_browser: bool) -> int:
         "-m",
         "uvicorn",
         "backend.main:app",
+        "--app-dir",
+        str(ROOT),
         "--host",
         HOST,
         "--port",
@@ -295,6 +337,8 @@ def run_dev(open_browser: bool) -> int:
         frontend = subprocess.Popen(
             [NPM, "run", "dev", "--", "--port", str(DEV_PORT)],
             cwd=str(FRONTEND_DIR),
+            # Sem isto o frontend de desenvolvimento chama sempre a porta 8000.
+            env={"VITE_API_ORIGIN": f"http://{HOST}:{PORT}", **os.environ},
         )
         target_url, target_port = dev_url, DEV_PORT
     else:
@@ -424,13 +468,15 @@ def _start_menu() -> int:
         return 0
     load_config()
     if port_in_use(HOST, PORT):
-        answer = _ask(f"A porta {PORT} está ocupada. Reiniciar? (S/N)", "N")
-        if answer.lower() in {"s", "sim", "y", "yes"}:
-            kill_port(PORT)
-            time.sleep(1)
-        else:
-            log(f"Acesse o serviço existente em http://{HOST}:{PORT}.")
-            return 0
+        if own := own_server_pids(PORT):
+            answer = _ask(f"O SoundScraper já está rodando na porta {PORT}. Reiniciar? (S/N)", "N")
+            if answer.lower() not in {"s", "sim", "y", "yes"}:
+                log(f"Acesse o serviço existente em http://{HOST}:{PORT}.")
+                return 0
+            stop_own_server(own)
+        if port_in_use(HOST, PORT):
+            warn_port_taken(PORT)
+            return 1
     if not _install_and_build(build=choice == "1"):
         return 1
     return run_dev(OPEN_BROWSER) if choice == "2" else run_production(OPEN_BROWSER)
@@ -486,14 +532,17 @@ def main(argv: list[str] | None = None) -> int:
     load_config()
     open_browser = OPEN_BROWSER and not args.no_browser
     if port_in_use(HOST, PORT):
-        if args.command == "restart":
-            kill_port(PORT)
-            time.sleep(1)
-        else:
-            log(f"A porta {PORT} já está em uso. Use 'python start_app.py restart'.")
+        own = own_server_pids(PORT)
+        if own and args.command == "start":
+            log(f"O SoundScraper já está rodando na porta {PORT}. Use 'python start_app.py restart'.")
             if open_browser:
                 webbrowser.open(f"http://{HOST}:{PORT}")
             return 0
+        if own:
+            stop_own_server(own)
+        if port_in_use(HOST, PORT):
+            warn_port_taken(PORT)
+            return 1
     if not args.no_install:
         if not install_all():
             return 1
