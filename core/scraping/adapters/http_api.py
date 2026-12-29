@@ -132,6 +132,8 @@ class HttpApiAdapter(SourceAdapter):
         log(f"📀 {set_title or 'Álbum/Playlist'}: {len(urls)} faixa(s) diretas, "
             f"{len(pending_ids)} a resolver.")
 
+        # shortcut: a API manda as faixas completas antes das que só têm id, então juntar as duas
+        # listas mantém a ordem do álbum; se ela passar a misturar, intercalar por data["tracks"].
         tracks = [TrackLink(url=u, source=self.slug, set_title=set_title) for u in urls]
         for track_id in pending_ids:
             if len(tracks) >= config.max_tracks:

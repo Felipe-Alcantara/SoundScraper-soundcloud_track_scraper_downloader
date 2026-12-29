@@ -181,11 +181,11 @@ class TestPipeline:
         assert result.used_source == ""
 
     def test_first_method_wins_and_dedupes(self, monkeypatch):
-        """O primeiro método com resultado vence; URLs são deduplicadas e ordenadas."""
+        """O primeiro método com resultado vence; URLs sem repetição, na ordem original."""
         fake = _FakeAdapter(["https://b.com/2", "https://a.com/1", "https://b.com/2"])
         monkeypatch.setattr(pipeline, "get_pipeline", lambda: [fake, _EmptyAdapter()])
         result = pipeline.collect("https://soundcloud.com/x", "1", ScraperConfig())
-        assert result.urls == ["https://a.com/1", "https://b.com/2"]
+        assert result.urls == ["https://b.com/2", "https://a.com/1"]
         assert result.used_source == SOURCE_HTTP_API
 
     def test_falls_back_to_next_method(self, monkeypatch):

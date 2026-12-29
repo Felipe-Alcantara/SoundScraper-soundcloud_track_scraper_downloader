@@ -33,12 +33,8 @@ def build_target_url(profile_url: str, spec: ChoiceSpec) -> str:
 
 
 def _dedupe(tracks: list[TrackLink]) -> list[str]:
-    """Deduplica por URL preservando ordem estável (sorted no fim)."""
-    seen = set()
-    for t in tracks:
-        if t.url:
-            seen.add(t.url)
-    return sorted(seen)
+    """Deduplica por URL mantendo a ordem em que o SoundCloud devolveu as faixas."""
+    return list(dict.fromkeys(t.url for t in tracks if t.url))
 
 
 def collect(
