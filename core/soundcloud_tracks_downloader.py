@@ -4,6 +4,7 @@ Uso:
     soundscraper                        menu principal
     soundscraper <link> [<link> ...]    baixa direto (faixa, álbum/playlist, perfil, link curto)
     soundscraper --arquivo links.txt    baixa uma lista
+    soundscraper --sim <link>           baixa álbuns e perfis sem perguntar
     soundscraper --instalar             instala o comando ``soundscraper`` neste computador
 
 Links vêm de ``scraping.links``, o download de ``downloading.runner`` e a
@@ -24,7 +25,7 @@ from instalador import instalar
 from platform_utils import ensure_ffmpeg, open_folder
 from scraping import cli
 from scraping.links import classify_link, profile_url, resolve_link
-from scraping.registry import get_choice
+from scraping.registry import CHOICES, DEFAULT_CHOICE, get_choice
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -114,6 +115,12 @@ def _coletor_padrao(output_fn: OutputFn) -> Callable[[str, str], list[str]]:
     return coletar
 
 
+def _escolha_pela_secao(url: str) -> str:
+    """Opção do menu que corresponde à seção do link de perfil (``/likes`` → Curtidas)."""
+    secao = url.removeprefix(profile_url(url))
+    return next((c for c, spec in CHOICES.items() if spec.url_suffix == secao), DEFAULT_CHOICE)
+
+
 def montar_fila(
     links: Iterable[str],
     *,
@@ -121,11 +128,13 @@ def montar_fila(
     output_fn: OutputFn = print,
     resolver: Callable[[str], str] = resolve_link,
     collector: Callable[[str, str], list[str]] | None = None,
+    sem_perguntar: bool = False,
 ) -> tuple[list[str], int]:
     """Transforma links em URLs de faixas; devolve ``(fila sem repetição, falhas)``.
 
-    Faixa entra direto; álbum/playlist e perfil sempre perguntam antes (decisão
-    do mantenedor). Pular por escolha do usuário não conta como falha.
+    Faixa entra direto; álbum/playlist e perfil perguntam antes (decisão do
+    mantenedor), a não ser com ``sem_perguntar`` (``--sim``). Pular por escolha
+    do usuário não conta como falha.
     """
     reader = input_fn or input
     coletar = collector or _coletor_padrao(output_fn)
@@ -150,6 +159,10 @@ def montar_fila(
                 output_fn(f"❌ {url}: nenhuma faixa encontrada.")
                 falhas += 1
                 continue
+            if sem_perguntar:
+                output_fn(f"📀 Álbum/playlist {url}: {len(urls)} faixa(s).")
+                fila.extend(urls)
+                continue
             try:
                 resposta = reader(
                     f"📀 Álbum/playlist {url}: {len(urls)} faixa(s). "
@@ -165,11 +178,15 @@ def montar_fila(
 
         perfil = profile_url(url)
         output_fn(f"👤 Perfil: {perfil}")
-        try:
-            alvo, escolha = cli.prompt_collection_target(perfil, reader, output_fn)
-        except SystemExit:
-            output_fn("⏭️  Perfil pulado.")
-            continue
+        if sem_perguntar:
+            alvo, escolha = perfil, _escolha_pela_secao(url)
+            output_fn(f"   Coletando: {get_choice(escolha).name}")
+        else:
+            try:
+                alvo, escolha = cli.prompt_collection_target(perfil, reader, output_fn)
+            except SystemExit:
+                output_fn("⏭️  Perfil pulado.")
+                continue
         urls = coletar(alvo if get_choice(escolha).is_set else perfil, escolha)
         if not urls:
             output_fn(f"❌ {perfil}: nenhuma faixa encontrada.")
@@ -184,10 +201,11 @@ def _baixar(
     obter_destino: Callable[[], tuple[Path, str]],
     *,
     abrir_pasta: bool,
+    sem_perguntar: bool = False,
     output_fn: OutputFn = print,
 ) -> int:
     """Monta a fila, baixa e resume. Retorna o código de saída."""
-    fila, falhas = montar_fila(links, output_fn=output_fn)
+    fila, falhas = montar_fila(links, output_fn=output_fn, sem_perguntar=sem_perguntar)
     if not fila:
         output_fn("Nada para baixar.")
         return 1 if falhas else 0
@@ -222,6 +240,9 @@ def construir_parser() -> argparse.ArgumentParser:
                         help="formato do áudio (padrão: mp3)")
     parser.add_argument("-p", "--pasta", help=f"pasta de destino (padrão: ./{DEFAULT_OUTPUT_DIR})")
     parser.add_argument("-a", "--arquivo", help="arquivo .txt com um link por linha")
+    parser.add_argument("--sim", action="store_true",
+                        help="baixa álbuns e perfis sem perguntar "
+                             "(perfil: a seção do link, ou todas as faixas)")
     parser.add_argument("--instalar", action="store_true",
                         help="instala o comando `soundscraper` neste computador")
     return parser
@@ -264,7 +285,8 @@ def _menu(args: argparse.Namespace) -> int:
             print()
             return codigo
 
-        codigo = _baixar(links, lambda: _destino_interativo(args), abrir_pasta=True)
+        codigo = _baixar(links, lambda: _destino_interativo(args), abrir_pasta=True,
+                         sem_perguntar=args.sim)
         try:
             repetir = input("\n🔄 Deseja baixar mais? (S/N, padrão=N): ").strip().upper()
         except EOFError:
@@ -299,7 +321,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # cmd e PowerShell não expandem "~" sozinhos.
     destino = (Path(args.pasta or DEFAULT_OUTPUT_DIR).expanduser(), args.formato or "mp3")
-    return _baixar(links, lambda: destino, abrir_pasta=False)
+    return _baixar(links, lambda: destino, abrir_pasta=False, sem_perguntar=args.sim)
 
 
 if __name__ == "__main__":

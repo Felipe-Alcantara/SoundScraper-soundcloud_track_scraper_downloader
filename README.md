@@ -71,6 +71,7 @@ soundscraper                                            # menu principal
 soundscraper https://on.soundcloud.com/UVdJAq4KBuzU92WpEk   # baixa uma faixa (link curto ou completo)
 soundscraper -f flac -p ~/Música <link> <link>          # formato e pasta
 soundscraper --arquivo links.txt                        # um link por linha; # comenta
+soundscraper --sim <link>                               # álbum ou perfil inteiro, sem perguntar
 soundscraper --help
 ```
 
@@ -169,8 +170,8 @@ O que cada link faz:
 |---|---|---|
 | Faixa | `soundcloud.com/artista/faixa` | baixa direto |
 | Link curto | `on.soundcloud.com/UVdJAq4KBuzU92WpEk` | segue o redirecionamento e trata o destino |
-| Álbum/playlist | `soundcloud.com/artista/sets/disco` | mostra quantas faixas tem e pergunta antes |
-| Perfil | `soundcloud.com/artista` (ou `/likes`, `/tracks`...) | abre as **7 opções** (Todas, Populares, Faixas, Álbuns, Playlists, Republicações, Curtidas) |
+| Álbum/playlist | `soundcloud.com/artista/sets/disco` | mostra quantas faixas tem e pergunta antes (`--sim` não pergunta) |
+| Perfil | `soundcloud.com/artista` (ou `/likes`, `/tracks`...) | abre as **7 opções** (Todas, Populares, Faixas, Álbuns, Playlists, Republicações, Curtidas); com `--sim`, baixa a seção do link (`/likes`, `/reposts`, `/popular-tracks`) ou todas as faixas |
 
 Links sem `https://`, `m.soundcloud.com` e parâmetros de rastreamento (`?utm_source=...&si=...`)
 são aceitos e limpos. No modo direto o padrão é **MP3** em `./SoundCloud_Downloads`; no menu, o
@@ -281,7 +282,7 @@ npm run build --prefix frontend
 | `test_downloader.py` | formato, correção de nomes, FFmpeg portável, .spec e builds | 40 |
 | `test_scraping_pipeline.py` | parsers offline, registry, pipeline (fallback/fail-safe) | 29 |
 | `test_start_app.py` | venv, configuração preservada, menu e flags legados | 6 |
-| `test_cli_app.py` | argumentos, fila de links, menu, código de saída, `run_cli.py` | 28 |
+| `test_cli_app.py` | argumentos, fila de links, menu, `--sim`, código de saída, `run_cli.py` | 32 |
 | `test_links.py` | link curto, normalização e classificação faixa/álbum/perfil | 24 |
 | `test_instalador.py` | `--instalar`: cópia, PATH do usuário, já instalado | 10 |
 | `test_runner.py` | laço de download, saída limpa, progresso, só renomeia o que baixou | 8 |

@@ -167,6 +167,22 @@ def test_fila_perfil_eof_pula():
                             collector=lambda url, escolha: pytest.fail("não deveria coletar")) == ([], 0)
 
 
+@pytest.mark.parametrize(("link", "alvo", "escolha"), [
+    ("https://soundcloud.com/a/sets/disco", "https://soundcloud.com/a/sets/disco", "5"),
+    ("https://soundcloud.com/a", "https://soundcloud.com/a", "1"),
+    ("https://soundcloud.com/a/likes", "https://soundcloud.com/a", "7"),
+    ("https://soundcloud.com/a/followers", "https://soundcloud.com/a", "3"),
+])
+def test_sim_baixa_sem_perguntar(cli, monkeypatch, link, alvo, escolha):
+    coletas = []
+    monkeypatch.setattr(builtins, "input", lambda *_: pytest.fail("não deveria perguntar"))
+    monkeypatch.setattr(stdl, "_coletor_padrao",
+                        lambda _out: lambda url, opcao: coletas.append((url, opcao)) or ["u1"])
+    assert stdl.main(["--sim", link]) == 0
+    assert coletas == [(alvo, escolha)]
+    assert cli.chamadas[0][0] == ["u1"]
+
+
 def test_menu_eof_sai_com_0_e_mostra_banner(cli, monkeypatch, capsys):
     monkeypatch.setattr(builtins, "input", _entradas())
     assert stdl.main([]) == 0
