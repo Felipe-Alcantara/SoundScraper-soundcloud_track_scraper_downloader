@@ -12,6 +12,7 @@ Testa:
 """
 
 import os
+from pathlib import Path
 
 import pytest
 
@@ -47,6 +48,19 @@ class TestCorrigirNomeArquivo:
         """Deve remover múltiplos 'NA - ' se existirem."""
         (tmp_path / 'NA - NA - Title.mp3').write_text('audio')
         assert rename_downloaded_files(tmp_path) == ['Title.mp3']
+
+    def test_never_overwrites_an_existing_file(self, tmp_path, monkeypatch):
+        """No Linux e no macOS o rename sobrescreve calado; os dois arquivos têm de sobrar."""
+        monkeypatch.setattr(Path, 'rename', lambda origem, destino: os.replace(origem, destino))
+        (tmp_path / 'Minha faixa.mp3').write_text('da pessoa')
+        (tmp_path / 'Minha_faixa.mp3').write_text('baixado')
+        avisos = []
+
+        assert rename_downloaded_files(tmp_path, log=avisos.append, ignorar={'Minha faixa.mp3'}) == []
+
+        assert (tmp_path / 'Minha faixa.mp3').read_text() == 'da pessoa'
+        assert (tmp_path / 'Minha_faixa.mp3').read_text() == 'baixado'
+        assert len(avisos) == 1
 
     def test_actual_rename_in_directory(self, temp_dir):
         """Testa a renomeação real de arquivos no diretório."""

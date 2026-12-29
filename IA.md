@@ -264,8 +264,13 @@ backend passam os nomes que já estavam na pasta: antes a correção de nomes me
 tivesse ali. (2) `pipeline._dedupe` mantém a ordem devolvida pelo SoundCloud (era alfabética); no álbum isso supõe que a
 API manda as faixas completas antes das que só têm id. (3) `--sim` pula as perguntas de álbum e perfil; o perfil usa a
 seção do link ou todas as faixas. (4) A interface Web aceita `on.soundcloud.com` e, se o destino é uma faixa, a lista é a
-própria faixa. PENDENTE: rodar `python tools/quality_gate.py` e um download real de álbum antes de publicar; o notebook
-onde isto foi escrito não podia rodar testes.
+própria faixa. PENDENTE: um download real de álbum antes de publicar.
+
+[2026-12-29] REVISÃO NO PC: gate completo passou, e uma prova com yt-dlp de mentira confirmou as quatro tasks (sem
+perguntas, ordem do álbum, link curto e arquivo da pessoa intacto). Corrigido junto: `rename_downloaded_files` não
+renomeia por cima de um arquivo que já existe; no Linux e no macOS isso apagava o da pessoa sem avisar.
+ARMADILHA: `test_port_of_another_program_is_never_killed` falha quando o `.venv` fica dentro do projeto (também na main):
+o caminho do Python do teste contém a raiz e o processo parece nosso. Rodar o gate com um Python de fora da pasta.
 
 ---
 

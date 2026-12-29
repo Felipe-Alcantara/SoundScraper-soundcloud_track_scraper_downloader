@@ -86,6 +86,11 @@ def rename_downloaded_files(
         new_name = re.sub(r"_-_", "-", new_name)
         if new_name == path.name:
             continue
+        # No Linux e no macOS o rename sobrescreveria o arquivo que já tem esse nome.
+        if (directory / new_name).exists():
+            if log:
+                log(f"⚠️  {new_name} já existe; {path.name} ficou com o nome original.")
+            continue
         try:
             path.rename(directory / new_name)
         except OSError as exc:
