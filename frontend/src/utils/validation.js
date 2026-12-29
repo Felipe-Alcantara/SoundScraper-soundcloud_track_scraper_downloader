@@ -1,7 +1,10 @@
 const USERNAME_PATTERN = /^[a-z0-9_-]+$/i
 
+// on.soundcloud.com é o link curto de compartilhar; o backend troca pelo destino.
+const SOUNDCLOUD_HOSTS = ['soundcloud.com', 'www.soundcloud.com', 'on.soundcloud.com']
+
 function isSoundCloudHost(hostname) {
-  return hostname === 'soundcloud.com' || hostname === 'www.soundcloud.com'
+  return SOUNDCLOUD_HOSTS.includes(hostname)
 }
 
 export function isValidSoundCloudInput(value) {

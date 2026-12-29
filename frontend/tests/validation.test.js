@@ -15,3 +15,8 @@ test('rejeita domínio parecido e entrada vazia', () => {
   assert.equal(isValidSoundCloudInput('https://soundcloud.com.evil.example/artista'), false)
   assert.equal(isValidSoundCloudInput(''), false)
 })
+
+test('aceita link curto de compartilhar', () => {
+  assert.equal(isValidSoundCloudInput('https://on.soundcloud.com/UVdJAq4K'), true)
+  assert.equal(isValidSoundCloudInput('on.soundcloud.com'), false)
+})

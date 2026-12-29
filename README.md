@@ -169,7 +169,7 @@ O que cada link faz:
 | Link | Exemplo | Comportamento |
 |---|---|---|
 | Faixa | `soundcloud.com/artista/faixa` | baixa direto |
-| Link curto | `on.soundcloud.com/UVdJAq4KBuzU92WpEk` | segue o redirecionamento e trata o destino |
+| Link curto | `on.soundcloud.com/UVdJAq4KBuzU92WpEk` | segue o redirecionamento e trata o destino (também na interface Web) |
 | Álbum/playlist | `soundcloud.com/artista/sets/disco` | mostra quantas faixas tem e pergunta antes (`--sim` não pergunta) |
 | Perfil | `soundcloud.com/artista` (ou `/likes`, `/tracks`...) | abre as **7 opções** (Todas, Populares, Faixas, Álbuns, Playlists, Republicações, Curtidas); com `--sim`, baixa a seção do link (`/likes`, `/reposts`, `/popular-tracks`) ou todas as faixas |
 
@@ -287,8 +287,8 @@ npm run build --prefix frontend
 | `test_instalador.py` | `--instalar`: cópia, PATH do usuário, já instalado | 10 |
 | `test_runner.py` | laço de download, saída limpa, progresso, só renomeia o que baixou | 8 |
 | `test_build_ci.py` | FFmpeg do executável: ffmpeg + ffprobe reais, sem shim | 5 |
-| `test_backend_validation.py` | contratos FastAPI, URLs e limites de entrada | 5 |
-| `frontend/tests/validation.test.js` | validação de URL e domínio | 3 |
+| `test_backend_validation.py` | contratos FastAPI, URLs, limites de entrada e link curto | 8 |
+| `frontend/tests/validation.test.js` | validação de URL e domínio | 4 |
 
 ---
 

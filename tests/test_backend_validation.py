@@ -1,5 +1,8 @@
 """Testes offline dos contratos de entrada da API."""
 
+import asyncio
+from types import SimpleNamespace
+
 import pytest
 from pydantic import ValidationError
 
@@ -42,3 +45,45 @@ def test_download_request_normalizes_tracks_and_output_dir():
     )
     assert request.tracks == ["https://soundcloud.com/artist/track"]
     assert request.output_dir == "/tmp/downloads"
+
+
+def _coletar(monkeypatch, destino, collect):
+    """Roda a coleta da interface Web com um link curto que leva a ``destino`` (sem rede)."""
+    from backend.services import scraper_service
+    from scraping import links, pipeline
+
+    eventos = []
+
+    async def enviar(evento):
+        eventos.append(evento)
+
+    monkeypatch.setattr(links, "_seguir_redirecionamentos", lambda _url: destino)
+    monkeypatch.setattr(pipeline, "collect", collect)
+    faixas = asyncio.run(scraper_service.run_scraper("https://on.soundcloud.com/X", "5", enviar))
+    return faixas, eventos
+
+
+def test_scrape_short_link_to_track_is_the_list(monkeypatch):
+    faixas, eventos = _coletar(monkeypatch, "https://soundcloud.com/a/faixa?si=1",
+                               lambda *_: pytest.fail("não deveria coletar"))
+    assert faixas == ["https://soundcloud.com/a/faixa"]
+    assert eventos[-1]["type"] == "done"
+
+
+def test_scrape_short_link_to_set_collects_the_destination(monkeypatch):
+    alvos = []
+
+    def collect(alvo, *_):
+        alvos.append(alvo)
+        return SimpleNamespace(urls=["https://soundcloud.com/a/um"])
+
+    faixas, _ = _coletar(monkeypatch, "https://soundcloud.com/a/sets/disco", collect)
+    assert alvos == ["https://soundcloud.com/a/sets/disco"]
+    assert faixas == ["https://soundcloud.com/a/um"]
+
+
+def test_scrape_short_link_outside_soundcloud_is_an_error(monkeypatch):
+    faixas, eventos = _coletar(monkeypatch, "https://example.com/x",
+                               lambda *_: pytest.fail("não deveria coletar"))
+    assert faixas == []
+    assert eventos[-1] == {"type": "error", "message": "O link precisa apontar para soundcloud.com."}

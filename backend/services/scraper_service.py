@@ -27,34 +27,9 @@ def _normalize_profile_url(url: str) -> str | None:
     return normalize_soundcloud_url(url)
 
 
-async def run_scraper(url: str, choice: str, send_event):
-    """
-    Executa a coleta de faixas e emite eventos no contrato do WebSocket:
-        {"type": "log",   "message": ...}
-        {"type": "stage", "stage": ..., "message": ...}
-        {"type": "track", "url": ..., "index": ..., "total": ...}
-        {"type": "done",  "tracks": [...], "total": ...}
-        {"type": "error", "message": ...}
-    Retorna a lista de URLs coletadas.
-    """
-    from scraping import ScraperConfig, get_choice
-    from scraping import pipeline
-
-    await send_event({"type": "log", "message": "Iniciando coleta de faixas..."})
-
-    profile_url = _normalize_profile_url(url)
-    if not profile_url:
-        await send_event({"type": "error", "message": "URL inválida. Precisa conter o nome do artista."})
-        return []
-
-    try:
-        spec = get_choice(choice)
-    except ValueError as exc:
-        await send_event({"type": "error", "message": str(exc)})
-        return []
-
-    await send_event({"type": "log", "message": f"Artista/alvo: {profile_url}"})
-    await send_event({"type": "log", "message": f"Modo: {spec.name}"})
+async def _coletar_urls(profile_url: str, choice: str, send_event) -> list[str]:
+    """Roda o pipeline em thread e repassa os logs dele ao WebSocket."""
+    from scraping import ScraperConfig, pipeline
 
     # Fila para repassar os logs síncronos do pipeline (que roda em thread) ao WebSocket.
     log_queue: asyncio.Queue = asyncio.Queue()
@@ -85,8 +60,50 @@ async def run_scraper(url: str, choice: str, send_event):
     finally:
         log_queue.put_nowait(None)
         await drainer
+    return result.urls
 
-    urls = result.urls
+
+async def run_scraper(url: str, choice: str, send_event):
+    """
+    Executa a coleta de faixas e emite eventos no contrato do WebSocket:
+        {"type": "log",   "message": ...}
+        {"type": "stage", "stage": ..., "message": ...}
+        {"type": "track", "url": ..., "index": ..., "total": ...}
+        {"type": "done",  "tracks": [...], "total": ...}
+        {"type": "error", "message": ...}
+    Retorna a lista de URLs coletadas.
+    """
+    from scraping import get_choice
+    from scraping.links import SHORT_LINK_HOSTS, classify_link, resolve_link
+
+    await send_event({"type": "log", "message": "Iniciando coleta de faixas..."})
+
+    if any(host in url.lower() for host in SHORT_LINK_HOSTS):
+        try:
+            url = await asyncio.to_thread(resolve_link, url)
+        except ValueError as exc:
+            await send_event({"type": "error", "message": str(exc)})
+            return []
+
+    profile_url = _normalize_profile_url(url)
+    if not profile_url:
+        await send_event({"type": "error", "message": "URL inválida. Precisa conter o nome do artista."})
+        return []
+
+    try:
+        spec = get_choice(choice)
+    except ValueError as exc:
+        await send_event({"type": "error", "message": str(exc)})
+        return []
+
+    await send_event({"type": "log", "message": f"Artista/alvo: {profile_url}"})
+    await send_event({"type": "log", "message": f"Modo: {spec.name}"})
+
+    # Link de faixa (o caso comum do link curto) já é a lista: não há o que coletar.
+    if classify_link(profile_url) == "track":
+        urls = [profile_url]
+    else:
+        urls = await _coletar_urls(profile_url, choice, send_event)
     if not urls:
         await send_event({"type": "error", "message": "Não foi possível coletar links por nenhum método."})
         return []
