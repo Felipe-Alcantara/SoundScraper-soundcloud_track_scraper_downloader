@@ -46,11 +46,11 @@ def _get_ydl_opts(output_dir: str, audio_format: str, ffmpeg_path: str | None) -
     return options
 
 
-def _corrigir_nomes(output_dir: str) -> list:
+def _corrigir_nomes(output_dir: str, ignorar: frozenset[str] = frozenset()) -> list:
     """Fachada compatível para normalização de nomes."""
     from downloading.options import rename_downloaded_files
 
-    return rename_downloaded_files(output_dir)
+    return rename_downloaded_files(output_dir, ignorar=ignorar)
 
 
 def _download_single(url: str, ydl_opts: dict, progress_queue: Queue | None = None) -> dict:
@@ -126,6 +126,7 @@ async def run_downloader(tracks: list, output_dir: str, audio_format: str, send_
 
     # Criar pasta se não existir
     os.makedirs(output_dir, exist_ok=True)
+    ja_existiam = frozenset(os.listdir(output_dir))
 
     ffmpeg_path = _get_ffmpeg_path()
     ydl_opts = _get_ydl_opts(output_dir, audio_format, ffmpeg_path)
@@ -200,7 +201,7 @@ async def run_downloader(tracks: list, output_dir: str, audio_format: str, send_
             meta = result.get("metadata", {})
 
             # Corrigir nomes
-            await asyncio.to_thread(_corrigir_nomes, output_dir)
+            await asyncio.to_thread(_corrigir_nomes, output_dir, ja_existiam)
 
             await send_event({
                 "type": "complete",

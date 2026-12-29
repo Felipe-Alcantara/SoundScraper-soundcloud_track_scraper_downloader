@@ -278,13 +278,13 @@ npm run build --prefix frontend
 | `test_browser_handler.py` | WebDriver, I/O HTTP, client_id, rotas da API | 41 |
 | `test_scraper.py` | validação de URL, opções, scroll/collect, save TXT | 31 |
 | `test_crash_logger.py` | crash handler, SessionLogger, limpeza e pasta de logs | 37 |
-| `test_downloader.py` | formato, correção de nomes, FFmpeg portável, .spec e builds | 39 |
+| `test_downloader.py` | formato, correção de nomes, FFmpeg portável, .spec e builds | 40 |
 | `test_scraping_pipeline.py` | parsers offline, registry, pipeline (fallback/fail-safe) | 29 |
 | `test_start_app.py` | venv, configuração preservada, menu e flags legados | 6 |
 | `test_cli_app.py` | argumentos, fila de links, menu, código de saída, `run_cli.py` | 28 |
 | `test_links.py` | link curto, normalização e classificação faixa/álbum/perfil | 24 |
 | `test_instalador.py` | `--instalar`: cópia, PATH do usuário, já instalado | 10 |
-| `test_runner.py` | laço de download, saída limpa, progresso | 7 |
+| `test_runner.py` | laço de download, saída limpa, progresso, só renomeia o que baixou | 8 |
 | `test_build_ci.py` | FFmpeg do executável: ffmpeg + ffprobe reais, sem shim | 5 |
 | `test_backend_validation.py` | contratos FastAPI, URLs e limites de entrada | 5 |
 | `frontend/tests/validation.test.js` | validação de URL e domínio | 3 |

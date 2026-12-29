@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any
 
@@ -68,12 +68,18 @@ def build_ydl_options(
 def rename_downloaded_files(
     output_dir: str | Path,
     log: Callable[[str], None] | None = None,
+    *,
+    ignorar: Collection[str] = (),
 ) -> list[str]:
-    """Normaliza nomes gerados pelo yt-dlp e relata falhas de rename."""
+    """Normaliza nomes gerados pelo yt-dlp e relata falhas de rename.
+
+    ``ignorar`` são os nomes que já estavam na pasta antes da sessão: são da
+    pessoa, não do download, e ficam como estão.
+    """
     renamed: list[str] = []
     directory = Path(output_dir)
     for path in directory.iterdir():
-        if not path.is_file():
+        if path.name in ignorar or not path.is_file():
             continue
         new_name = re.sub(r"NA - ", "", path.name)
         new_name = re.sub(r"_", " ", new_name)

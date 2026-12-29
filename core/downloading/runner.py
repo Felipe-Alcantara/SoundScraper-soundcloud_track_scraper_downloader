@@ -6,6 +6,7 @@ o backend); aqui só se silencia o log cru do yt-dlp para o terminal.
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from collections.abc import Callable, Sequence
@@ -90,6 +91,7 @@ def baixar_urls(
     if mostrar_progresso:
         options["progress_hooks"] = [_hook_de_progresso()]
 
+    ja_existiam = frozenset(os.listdir(output_dir))
     sucessos = falhas = 0
     total = len(urls)
     for indice, url in enumerate(urls, start=1):
@@ -105,6 +107,6 @@ def baixar_urls(
             falhas += 1
             continue
         output_fn(f"   ✅ {info.get('title') or url}")
-        rename_downloaded_files(output_dir, log=output_fn)
+        rename_downloaded_files(output_dir, log=output_fn, ignorar=ja_existiam)
         sucessos += 1
     return sucessos, falhas

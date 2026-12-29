@@ -59,6 +59,26 @@ class TestCorrigirNomeArquivo:
         assert renamed == ['Artist Name.mp3']
         assert os.listdir(temp_dir) == ['Artist Name.mp3']
 
+    def test_backend_keeps_files_that_were_already_there(self, tmp_path, monkeypatch):
+        """A interface Web só renomeia o que baixou nesta sessão."""
+        import asyncio
+
+        from backend.services import download_service
+
+        (tmp_path / 'minha_demo_antiga.mp3').write_bytes(b'x')
+
+        def baixar(url, ydl_opts, progress_queue=None):
+            (tmp_path / 'NA - Artista_-_Faixa.mp3').write_bytes(b'x')
+            return {'success': True, 'url': url, 'metadata': {}}
+
+        async def descartar(_evento):
+            pass
+
+        monkeypatch.setattr(download_service, '_download_single', baixar)
+        asyncio.run(download_service.run_downloader(
+            ['https://soundcloud.com/a/faixa'], str(tmp_path), 'mp3', descartar))
+        assert set(os.listdir(tmp_path)) == {'minha_demo_antiga.mp3', 'Artista - Faixa.mp3'}
+
 
 # ══════════════════════════════════════════════════════════════════════
 #  SEÇÃO 2: Resolução do caminho do FFmpeg

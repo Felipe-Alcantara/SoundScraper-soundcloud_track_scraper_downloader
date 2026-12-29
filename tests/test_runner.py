@@ -68,6 +68,19 @@ def test_baixar_urls_renomeia_depois_do_sucesso(tmp_path):
     assert [p.name for p in tmp_path.iterdir()] == ["Artista - Faixa.mp3"]
 
 
+def test_baixar_urls_nao_renomeia_o_que_ja_estava_na_pasta(tmp_path):
+    (tmp_path / "minha_demo_antiga.mp3").write_bytes(b"x")
+
+    class GravaArquivo(FakeYDL):
+        def extract_info(self, url, download=True):
+            (tmp_path / "NA - Artista_-_Faixa.mp3").write_bytes(b"x")
+            return {"title": "Faixa"}
+
+    baixar_urls(["https://soundcloud.com/a/ok"], tmp_path, "mp3", None,
+                output_fn=lambda _: None, mostrar_progresso=False, ydl_factory=GravaArquivo)
+    assert {p.name for p in tmp_path.iterdir()} == {"minha_demo_antiga.mp3", "Artista - Faixa.mp3"}
+
+
 def test_formatar_progresso():
     evento = {"status": "downloading", "downloaded_bytes": 4_194_304, "total_bytes": 8_388_608}
     assert formatar_progresso(evento) == "   ↓  50% de 8.0 MB"
