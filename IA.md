@@ -259,6 +259,14 @@ encerrado o processo cuja linha de comando tem `backend.main:app` e a pasta dest
 aberto por `run_web.py` não é reconhecido e precisa de Ctrl+C. O modo dev passa `VITE_API_ORIGIN` ao Vite, que antes
 chamava sempre a 8000. Testes sobem processos reais em porta livre; nunca usar a 8000 neles.
 
+[2026-12-29] QUATRO TASKS PEQUENAS, SEM TESTE EXECUTADO: (1) `rename_downloaded_files` ganhou `ignorar`, e o CLI e o
+backend passam os nomes que já estavam na pasta: antes a correção de nomes mexia em qualquer arquivo com "_" que a pessoa
+tivesse ali. (2) `pipeline._dedupe` mantém a ordem devolvida pelo SoundCloud (era alfabética); no álbum isso supõe que a
+API manda as faixas completas antes das que só têm id. (3) `--sim` pula as perguntas de álbum e perfil; o perfil usa a
+seção do link ou todas as faixas. (4) A interface Web aceita `on.soundcloud.com` e, se o destino é uma faixa, a lista é a
+própria faixa. PENDENTE: rodar `python tools/quality_gate.py` e um download real de álbum antes de publicar; o notebook
+onde isto foi escrito não podia rodar testes.
+
 ---
 
 > **Origem do template**: Felixo System Design — https://github.com/Felipe-Alcantara/Felixo-System-Design
