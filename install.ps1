@@ -21,7 +21,11 @@
         $exe = Join-Path $pasta $nome
         Write-Host "Baixando o SoundScraper $($release.tag_name)..."
         Invoke-WebRequest $ativo.browser_download_url -OutFile $exe -UseBasicParsing
-        $hash = 'sha256:' + (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+        # Sem Get-FileHash: o PowerShell 5.1 aberto a partir do 7 herda os modulos do 7 e nao o encontra.
+        $sha = [Security.Cryptography.SHA256]::Create()
+        $fluxo = [IO.File]::OpenRead($exe)
+        try { $hash = 'sha256:' + [BitConverter]::ToString($sha.ComputeHash($fluxo)).Replace('-', '').ToLower() }
+        finally { $fluxo.Dispose(); $sha.Dispose() }
         if ($hash -ne $ativo.digest) {
             throw "O download nao confere com o hash da Release; nada foi instalado."
         }
