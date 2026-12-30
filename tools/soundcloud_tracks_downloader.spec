@@ -66,6 +66,7 @@ hiddenimports = [
     "crash_logger",
     "platform_utils",
     "instalador",
+    "atualizador",
     "downloading",
     "downloading.options",
     "downloading.metadata",

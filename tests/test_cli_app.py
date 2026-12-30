@@ -257,3 +257,12 @@ def test_pasta_invalida_retorna_1_sem_crash(cli, tmp_path, capsys):
     assert stdl.main(["-p", str(arquivo), "https://soundcloud.com/a/faixa"]) == 1
     assert "❌" in capsys.readouterr().out
     assert cli.chamadas == []
+
+
+def test_atualizar_chama_o_atualizador_sem_abrir_o_menu(monkeypatch):
+    import soundcloud_tracks_downloader as app
+
+    monkeypatch.setattr(app, "atualizar", lambda: 7)
+    monkeypatch.setattr(app, "inicializar_logger", lambda **_: None)
+    monkeypatch.setattr(app, "_menu", lambda _args: pytest.fail("abriu o menu"))
+    assert app.main(["--atualizar"]) == 7

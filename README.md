@@ -55,10 +55,23 @@ para Linux e Windows — sem precisar clonar o repositório nem instalar Python:
 
 ### Comando `soundscraper` em qualquer terminal
 
-Rode o executável uma vez com `--instalar` (ou escolha a opção **3** do menu):
+Em uma linha (baixa a Release mais nova, confere o SHA-256 publicado pelo GitHub e roda o
+`--instalar`):
+
+```powershell
+irm https://raw.githubusercontent.com/Felipe-Alcantara/SoundScraper-soundcloud_track_scraper_downloader/main/install.ps1 | iex
+```
 
 ```bash
-./soundcloud-downloader-linux-x86_64 --instalar       # Linux/macOS → ~/.local/bin/soundscraper
+curl -fsSL https://raw.githubusercontent.com/Felipe-Alcantara/SoundScraper-soundcloud_track_scraper_downloader/main/install.sh | sh
+```
+
+Há executável só para Windows e Linux x86_64; no macOS, rode pelo código-fonte.
+
+Ou baixe o executável e rode uma vez com `--instalar` (ou escolha a opção **3** do menu):
+
+```bash
+./soundcloud-downloader-linux-x86_64 --instalar       # Linux → ~/.local/bin/soundscraper
 soundcloud-downloader-windows-x86_64.exe --instalar   # Windows → %LOCALAPPDATA%\Programs\SoundScraper
 ```
 
@@ -72,10 +85,12 @@ soundscraper https://on.soundcloud.com/UVdJAq4KBuzU92WpEk   # baixa uma faixa (l
 soundscraper -f flac -p ~/Música <link> <link>          # formato e pasta
 soundscraper --arquivo links.txt                        # um link por linha; # comenta
 soundscraper --sim <link>                               # álbum ou perfil inteiro, sem perguntar
+soundscraper --atualizar                                # troca pela Release mais nova
 soundscraper --help
 ```
 
-Para atualizar, baixe a Release nova e rode `--instalar` de novo. Os logs do executável ficam
+Para atualizar, rode `soundscraper --atualizar`: ele baixa a Release mais nova, confere o hash e
+troca o executável. Os logs do executável ficam
 em `%LOCALAPPDATA%\SoundScraper\logs` (Windows), `~/Library/Logs/SoundScraper` (macOS) ou
 `~/.local/state/soundscraper/logs` (Linux).
 

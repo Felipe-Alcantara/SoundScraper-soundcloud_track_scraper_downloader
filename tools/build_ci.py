@@ -159,6 +159,7 @@ def main() -> None:
         "--hidden-import", "crash_logger",
         "--hidden-import", "platform_utils",
         "--hidden-import", "instalador",
+        "--hidden-import", "atualizador",
         "--collect-submodules", "scraping",
         "--hidden-import", "selenium",
         "--hidden-import", "selenium.webdriver.common.selenium_manager",

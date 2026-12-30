@@ -275,3 +275,10 @@ o caminho do Python do teste contém a raiz e o processo parece nosso. Rodar o g
 ---
 
 > **Origem do template**: Felixo System Design — https://github.com/Felipe-Alcantara/Felixo-System-Design
+
+[2026-12-30] ATUALIZAÇÃO E INSTALAÇÃO DE UMA LINHA (abordagens B e C do design da CLI): `core/atualizador.py`
+(`--atualizar`) compara o SHA-256 do executável em uso com o `digest` que o GitHub publica para o arquivo da
+Release `latest`, baixa para `<exe>.novo`, confere e troca por renomeação (o Windows não sobrescreve um `.exe` em
+execução; o `.antigo` some na atualização seguinte). `install.ps1`/`install.sh` fazem a mesma conferência antes de
+rodar `--instalar`. Sem hash na Release, nada é baixado nem executado. LIMITES: macOS não tem executável; a
+atualização de um binário congelado de verdade e os scripts contra uma instalação real ainda não foram rodados.

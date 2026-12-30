@@ -21,6 +21,7 @@ from pathlib import Path
 from crash_logger import inicializar_logger
 from dependency_manager import check_and_install_requirements as _check_dependencies
 from downloading.runner import baixar_urls
+from atualizador import atualizar
 from instalador import instalar
 from platform_utils import ensure_ffmpeg, open_folder
 from scraping import cli
@@ -245,6 +246,8 @@ def construir_parser() -> argparse.ArgumentParser:
                              "(perfil: a seção do link, ou todas as faixas)")
     parser.add_argument("--instalar", action="store_true",
                         help="instala o comando `soundscraper` neste computador")
+    parser.add_argument("--atualizar", action="store_true",
+                        help="baixa a Release mais nova e troca este executável")
     return parser
 
 
@@ -304,6 +307,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.instalar:
         return instalar()
+    if args.atualizar:
+        return atualizar()
 
     links = list(args.links)
     if args.arquivo:
