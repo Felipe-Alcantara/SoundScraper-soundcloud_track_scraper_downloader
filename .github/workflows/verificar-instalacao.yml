@@ -1,0 +1,79 @@
+# Prova, em máquina limpa, o que os testes com download falso não provam: a instalação de
+# uma linha contra a Release publicada e o `--atualizar` num executável de verdade.
+name: Verificar instalação e atualização
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run do build.yml cujo executável (diferente do da Release) vai rodar --atualizar"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NOME: soundcloud-downloader-linux-x86_64
+    steps:
+      - name: Instalar em uma linha
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/install.sh" | sh
+          esperado=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq ".assets[] | select(.name == \"$NOME\") | .digest")
+          test "sha256:$(sha256sum ~/.local/bin/soundscraper | cut -d' ' -f1)" = "$esperado"
+          ~/.local/bin/soundscraper --help
+          echo "ESPERADO=$esperado" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          pattern: soundcloud-downloader-linux-x86_64-*
+          path: antigo
+          merge-multiple: true
+      - name: Atualizar um executável diferente do publicado
+        run: |
+          chmod +x antigo/soundcloud-downloader
+          test "sha256:$(sha256sum antigo/soundcloud-downloader | cut -d' ' -f1)" != "$ESPERADO"
+          antigo/soundcloud-downloader --atualizar
+          test "sha256:$(sha256sum antigo/soundcloud-downloader | cut -d' ' -f1)" = "$ESPERADO"
+          antigo/soundcloud-downloader --atualizar | grep "já está"
+
+  windows:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NOME: soundcloud-downloader-windows-x86_64.exe
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Instalar em uma linha (PowerShell 5.1)
+        shell: powershell
+        run: |
+          irm "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/install.ps1" | iex
+          $exe = "$env:LOCALAPPDATA\Programs\SoundScraper\soundscraper.exe"
+          & $exe --help
+          if ($LASTEXITCODE -ne 0) { throw "o comando instalado não rodou" }
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          pattern: soundcloud-downloader-windows-x86_64-*
+          path: antigo
+          merge-multiple: true
+      - name: Atualizar um executável diferente do publicado
+        shell: pwsh
+        run: |
+          $esperado = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq ".assets[] | select(.name == `"$env:NOME`") | .digest"
+          function Hash($c) { 'sha256:' + (Get-FileHash $c -Algorithm SHA256).Hash.ToLower() }
+          $instalado = "$env:LOCALAPPDATA\Programs\SoundScraper\soundscraper.exe"
+          if ((Hash $instalado) -ne $esperado) { throw "o instalado não é o da Release" }
+          $exe = "antigo\soundcloud-downloader.exe"
+          if ((Hash $exe) -eq $esperado) { throw "o executável antigo já é igual ao da Release" }
+          & $exe --atualizar
+          if ($LASTEXITCODE -ne 0) { throw "--atualizar falhou" }
+          if ((Hash $exe) -ne $esperado) { throw "o executável não foi trocado" }
+          & $exe --atualizar
+          if ($LASTEXITCODE -ne 0) { throw "a segunda atualização falhou" }
