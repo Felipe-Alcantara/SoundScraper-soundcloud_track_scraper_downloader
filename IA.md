@@ -280,5 +280,6 @@ o caminho do Python do teste contém a raiz e o processo parece nosso. Rodar o g
 (`--atualizar`) compara o SHA-256 do executável em uso com o `digest` que o GitHub publica para o arquivo da
 Release `latest`, baixa para `<exe>.novo`, confere e troca por renomeação (o Windows não sobrescreve um `.exe` em
 execução; o `.antigo` some na atualização seguinte). `install.ps1`/`install.sh` fazem a mesma conferência antes de
-rodar `--instalar`. Sem hash na Release, nada é baixado nem executado. LIMITES: macOS não tem executável; a
-atualização de um binário congelado de verdade e os scripts contra uma instalação real ainda não foram rodados.
+rodar `--instalar`. Sem hash na Release, nada é baixado nem executado. Validado em 30/12 na v2.8.0, em Ubuntu e
+Windows limpos (`verificar-instalacao.yml`, run 52692436166): instalação de uma linha e `--atualizar` num binário
+diferente do publicado. LIMITE: macOS não tem executável.
